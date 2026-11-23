@@ -1,0 +1,53 @@
+{
+  "_comment": "F5-referenssiäänet. LibriVox-äänet (public domain): lukijat https://librivox.org/reader/<reader_id>. source=f5-model: F5-mallin oma esimerkkiääni. pitch > 1 = kimeämpi. Haku: python speech/fetch_f5_refs.py",
+  "voices": {
+    "pirkko": {
+      "reader": "Mari Mattila",
+      "reader_id": 8800,
+      "book": "Laulu tulipunaisesta kukasta",
+      "section": "17",
+      "url": "https://www.archive.org/download/laulutulipunaisestakukasta_1501_librivox/laulutulipunaisestakukasta_17_linnankoski_64kb.mp3",
+      "start": 34.03,
+      "duration": 7.95,
+      "text": "No, miehekkäämmältä vain näyttää. Hän pani harjan pöydälle, käänsi hiukan päätään ja katsahti vielä kerran."
+    },
+    "jarmo": {
+      "reader": "Harri Tapani Ylilammi",
+      "reader_id": 10131,
+      "book": "Ruhtinas",
+      "section": "2",
+      "url": "https://www.archive.org/download/ruhtinas_1802_librivox/ruhtinas_02_machiavelli_64kb.mp3",
+      "start": 29.95,
+      "duration": 8.97,
+      "text": "Käännyn siis nyt vain ruhtinaskuntiin ja aion edellä mainitussa järjestyksessä selvittää, miten sellaisia voidaan hankkia ja säilyttää."
+    },
+    "niko": {
+      "reader": "Teemu",
+      "reader_id": 8924,
+      "book": "Laulu tulipunaisesta kukasta",
+      "section": "20",
+      "url": "https://www.archive.org/download/laulutulipunaisestakukasta_1501_librivox/laulutulipunaisestakukasta_20_linnankoski_64kb.mp3",
+      "start": 35.77,
+      "duration": 11.25,
+      "text": "Matkamies saapui mäen laelle, josta tie laskeutui laaksoon, ja siinä hän äkkiä pysähtyi, ikään kuin kone, josta käyttövoima loppuu, tai jonka eteen voittamaton este ilmautuu."
+    },
+    "veeti": {
+      "source": "f5-model",
+      "description": "F5-TTS Finnish -mallin mukana julkaistu esimerkkiääni (Asmo Koskinen), sävelkorkeutta nostettu",
+      "hf_repo": "AsmoKoskinen/F5-TTS_Finnish_Model",
+      "hf_file": "model_commonvoice_fi_librivox_fi_vox_populi_fi_20250323/AsmoKoskinenRef_v1.wav",
+      "pitch": 1.18,
+      "text": "Hänellä oli pienet, harmaat silmät, jotka näyttivät päähän kiinnitetyiltä napeilta, nenä oli pitkä ja terävä ja oli kerran talvipakkasessa paleltunut."
+    },
+    "raimo": {
+      "reader": "Pentti Hirvonen",
+      "reader_id": 5979,
+      "book": "Juha",
+      "section": "19",
+      "url": "https://www.archive.org/download/juha_1107_librivox/juha_19_aho_64kb.mp3",
+      "start": 29.95,
+      "duration": 10.57,
+      "text": "Kyyryllään kuin piilossa, nukkuva lapsi sylissä, kolkolla rannalla, johon autiolta saarettomalta selältä loiskii kolean luoteisen laine."
+    }
+  }
+}

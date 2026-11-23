@@ -28,6 +28,13 @@ export const PiperVoiceSchema = z.object({
   pitch: z.number().min(0.6).max(1.6),
 });
 
+export const F5VoiceSchema = z.object({
+  /** Referenssiäänen nimi: speech/voices/f5-refs/<ref>.wav + <ref>.txt */
+  ref: slug,
+  /** Puhenopeus: > 1 = nopeampi. */
+  speed: z.number().min(0.6).max(1.6),
+});
+
 export const PersonaSchema = z.object({
   id: slug,
   name: text,
@@ -46,7 +53,7 @@ export const PersonaSchema = z.object({
   patienceTurns: z.number().int().min(1).max(30),
   greeting: text,
   voiceHint: text,
-  voice: z.object({ azure: AzureVoiceSchema, piper: PiperVoiceSchema }),
+  voice: z.object({ azure: AzureVoiceSchema, piper: PiperVoiceSchema, f5: F5VoiceSchema }),
 });
 
 export const ProductSchema = z.object({

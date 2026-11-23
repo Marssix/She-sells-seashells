@@ -23,7 +23,8 @@
     "bot:status": "pm2 status",
     "voice:spike": "tsx src/cli/voice-spike.ts",
     "speech:setup": "python speech/setup.py",
-    "speech:logs": "pm2 logs she-sells-speech --lines 50"
+    "speech:logs": "pm2 logs she-sells-speech --lines 50",
+    "voice:ref": "tsx src/cli/voice-spike.ts --ref"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.8.0",

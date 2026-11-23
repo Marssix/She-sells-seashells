@@ -146,6 +146,21 @@ Ilmainen, toimii prosessorilla, eikä ostajan tekstiä lähetetä minnekään. �
 
 Piper-ohjelman lisenssi on GPL-3.0. Puhepalvelu ajetaan erillisenä prosessina eikä sitä jaeta botin mukana. Englanninkielisten slangisanojen ääntämiskorjaukset ovat tiedostossa `src/voice/pronunciation.ts`.
 
+### Paikallinen F5 (luonnollisempi ääni)
+F5-TTS kloonaa jokaiselle ostajalle oman äänen lyhyestä referenssinäytteestä. Repliikki valmistuu NVIDIA-näytönohjaimella noin 1,3–1,8 sekunnissa, kun Piperillä se valmistuu noin 0,3 sekunnissa. Malli vie noin 2 GB näytönohjaimen muistia Whisperin lisäksi. F5 ei osaa lukea numeroita, joten botti kirjoittaa hinnat auki sanoina (`src/voice/numbers.ts`). Jos F5 ei ole valmis tai epäonnistuu, palvelu käyttää automaattisesti Piperiä.
+1. Asenna:
+   ```bash
+   npm run speech:setup -- --f5
+   ```
+   Komento asentaa PyTorchin (CUDA 12.8) ja f5-tts:n, lataa suomenkielisen mallin (noin 1,35 GB) ja hakee ostajien referenssiäänet LibriVoxista (`speech/fetch_f5_refs.py`, luettelo `speech/f5_voices.json`). Jos haku epäonnistuu, puuttuvat äänet tehdään Piperillä (`speech/make_f5_refs.py`).
+2. Lisää `.env`-tiedostoon `TTS_PROVIDER=f5` ja aja `npm run bot:restart`. Lokissa pitää näkyä `🔊 Äänitila käytössä (paikallinen F5…)`.
+
+**Ostajien äänet:** oletuksena käytetään LibriVoxin suomenkielisten äänikirjojen lukijoiden ääniä (public domain) ja Veetille F5-mallin omaa esimerkkiääntä kimeämmäksi muutettuna. Ne toimivat F5:llä selvästi paremmin kuin Piperillä tehdyt synteettiset äänet, koska F5 kopioi referenssin äänen ja puhetavan. Ostajan äänen voi vaihtaa myös omaan tai **luvan antaneen** kaverin ääneen nauhoittamalla sen Discordissa:
+```bash
+npm run voice:ref -- pirkko
+```
+Liity ensin testipalvelimen äänikanavalle ja puhu piippauksen jälkeen 6–12 sekuntia ostajan tyyliin. Työkalu tallentaa äänen tiedostoon `speech/voices/f5-refs/pirkko.wav` ja Whisperin tunnistaman tekstin tiedostoon `pirkko.txt`. Tarkista teksti, sillä sen pitää vastata äänitettä täsmälleen. Ota ääni käyttöön komennolla `npx pm2 restart she-sells-speech`. Vanha referenssi säilyy tiedostona `.bak`. Älä kloonaa kenenkään ääntä ilman lupaa.
+
 ### Azure Speech (vaihtoehto)
 1. Luo Azure-tili osoitteessa <https://portal.azure.com> ja resurssi **Speech** (alue **North Europe**, hintataso **Free F0**).
 2. Lisää `.env`-tiedostoon `TTS_PROVIDER=azure` ja **KEY 1** riville `AZURE_SPEECH_KEY`.
@@ -153,3 +168,8 @@ Piper-ohjelman lisenssi on GPL-3.0. Puhepalvelu ajetaan erillisenä prosessina e
 
 Ostajien äänet ja niiden säädöt kummallekin palvelulle ovat tiedostossa `content/personas.yaml` (kenttä `voice`).
 
+## Lisenssit ja tekijät
+- Piper (GPL-3.0) ja ääni `fi_FI-harri-medium` (rhasspy/piper-voices, äänen data CC0).
+- Whisper large-v3-turbo (OpenAI, MIT) faster-whisper-kirjastolla.
+- **F5-TTS Finnish Model**, Asmo Koskinen (Hugging Face: AsmoKoskinen/F5-TTS_Finnish_Model), perustuu malliin SWivid/F5-TTS. Lisenssi **CC BY-NC 4.0**: ei kaupallista käyttöä. Botti on maksuton harrasteprojekti.
+- **Ostajien F5-äänet** ovat LibriVoxin vapaaehtoisten lukijoiden public domain -äänitteistä (librivox.org). Kiitos lukijoille: Mari Mattila (Pirkko; *Laulu tulipunaisesta kukasta*), Harri Tapani Ylilammi (Jarmo; *Ruhtinas*), Teemu (Niko; *Laulu tulipunaisesta kukasta*) ja Pentti Hirvonen (Raimo; *Juha*). Veetin ääni on F5-TTS Finnish -mallin mukana julkaistu esimerkkiääni (Asmo Koskinen), jonka sävelkorkeutta on nostettu (x1,18). Ääniä käytetään kloonauksen referensseinä. Lukijat eivät ole sanoneet botin repliikkejä, eivätkä he ole mukana projektissa.

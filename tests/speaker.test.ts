@@ -2,10 +2,10 @@ import { Readable } from "node:stream";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { personas, type AzureVoice, type PersonaVoice } from "../src/content/personas.js";
 import { forPiper } from "../src/voice/pronunciation.js";
-import { AzureSpeaker, buildSsml, cleanForSpeech, PiperSpeaker, SpeakerError } from "../src/voice/speaker.js";
+import { AzureSpeaker, buildSsml, cleanForSpeech, LocalSpeaker, prepareLocalText, SpeakerError } from "../src/voice/speaker.js";
 
 const azure: AzureVoice = { name: "fi-FI-HarriNeural", pitch: "+5%", rate: "-10%" };
-const voice: PersonaVoice = { azure, piper: { lengthScale: 0.9, pitch: 1.1 } };
+const voice: PersonaVoice = { azure, piper: { lengthScale: 0.9, pitch: 1.1 }, f5: { ref: "niko", speed: 1.1 } };
 
 describe("cleanForSpeech", () => {
   it("poistaa emojit, Markdown-merkit ja ylimääräiset välit", () => {
@@ -109,14 +109,14 @@ describe("AzureSpeaker", () => {
   });
 });
 
-describe("PiperSpeaker", () => {
+describe("LocalSpeaker", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("lähettää korjatun tekstin ja ostajan Piper-säädöt paikalliselle palvelulle", async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(new Uint8Array([79, 103, 103, 83]), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
 
-    const audio = await new PiperSpeaker("http://127.0.0.1:5005").synthesize("**Bro**, 15 € 🚀", voice);
+    const audio = await new LocalSpeaker("http://127.0.0.1:5005").synthesize("**Bro**, 15 € 🚀", voice);
     expect(audio).toBeInstanceOf(Readable);
 
     const [url, init] = fetchMock.mock.calls[0]!;
@@ -126,15 +126,31 @@ describe("PiperSpeaker", () => {
 
   it("kertoo selvästi, jos puhepalvelu ei ole käynnissä", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("ECONNREFUSED")));
-    const err = await new PiperSpeaker("http://127.0.0.1:5005").synthesize("Hei", voice).catch((e) => e);
+    const err = await new LocalSpeaker("http://127.0.0.1:5005").synthesize("Hei", voice).catch((e) => e);
     expect(err).toBeInstanceOf(SpeakerError);
     expect(err.message).toContain("Onko se käynnissä");
   });
 
-  it("health palauttaa äänen nimen tai null", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ ok: true, voice: "fi_FI-harri-medium" })));
-    expect(await new PiperSpeaker("http://x").health()).toBe("fi_FI-harri-medium");
+  it("F5: numerot sanoiksi, ostajan F5-ääni ja Piper-säädöt varalle", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(new Uint8Array([79, 103, 103, 83]), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await new LocalSpeaker("http://127.0.0.1:5005", "f5").synthesize("**Bro**, annan 15 € 🚀", voice);
+    const body = JSON.parse(fetchMock.mock.calls[0]![1].body);
+    expect(body).toEqual({ text: "brou, annan viisitoista euroa", length_scale: 0.9, pitch: 1.1, engine: "f5", ref: "niko", speed: 1.1 });
+  });
+
+  it("health palauttaa palvelun tilan tai null", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ ok: true, voice: "fi_FI-harri-medium", stt: "ready", f5: "loading" })));
+    expect(await new LocalSpeaker("http://x").health()).toEqual({ voice: "fi_FI-harri-medium", stt: "ready", f5: "loading" });
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("down")));
-    expect(await new PiperSpeaker("http://x").health()).toBeNull();
+    expect(await new LocalSpeaker("http://x").health()).toBeNull();
+  });
+});
+
+describe("prepareLocalText", () => {
+  it("Piper lukee numerot itse, F5 tarvitsee ne sanoina", () => {
+    expect(prepareLocalText("Hinta 12,50 €", "piper")).toBe("Hinta 12,50 euroa");
+    expect(prepareLocalText("Hinta 12,50 €", "f5")).toBe("Hinta kaksitoista euroa viisikymmentä senttiä");
   });
 });

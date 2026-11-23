@@ -1,6 +1,7 @@
 import { Readable } from "node:stream";
 import type { ReadableStream as NodeReadableStream } from "node:stream/web";
 import type { AzureVoice, PersonaVoice } from "../content/personas.js";
+import { numbersToFinnish } from "./numbers.js";
 import { forPiper } from "./pronunciation.js";
 
 /**
@@ -83,23 +84,40 @@ export class AzureSpeaker implements Speaker {
   }
 }
 
+export type LocalEngine = "piper" | "f5";
+
+/** Teksti puhesynteesiä varten. F5 ei osaa lukea numeroita, joten ne kirjoitetaan auki sanoina. */
+export function prepareLocalText(text: string, engine: LocalEngine): string {
+  const clean = cleanForSpeech(text);
+  return engine === "f5" ? forPiper(numbersToFinnish(clean)) : forPiper(clean);
+}
+
+export interface LocalSpeechHealth {
+  voice: string;
+  stt: string;
+  f5: string;
+}
+
 /**
- * Paikallinen Piper-puhesynteesi (speech/server.py, oletuksena http://127.0.0.1:5005).
+ * Paikallinen puhesynteesi (speech/server.py, oletuksena http://127.0.0.1:5005).
+ * engine "piper": nopea ja kevyt (prosessori). engine "f5": luonnollisempi, kloonattu ääni ostajittain
+ * (näytönohjain, ~1,3 s). Jos F5 ei ole valmis, palvelu käyttää automaattisesti Piperiä.
  * Teksti ei lähde koneelta. Palvelu palauttaa valmiiksi Ogg/Opus-ääntä.
  */
-export class PiperSpeaker implements Speaker {
+export class LocalSpeaker implements Speaker {
   constructor(
     private readonly baseUrl: string,
-    private readonly timeoutMs = 10_000,
+    readonly engine: LocalEngine = "piper",
+    private readonly timeoutMs = 15_000,
   ) {}
 
-  /** Tarkistaa, että puhepalvelu vastaa. Palauttaa äänen nimen tai null. */
-  async health(): Promise<string | null> {
+  /** Puhepalvelun tila tai null, jos se ei vastaa. */
+  async health(): Promise<LocalSpeechHealth | null> {
     try {
       const res = await fetch(`${this.baseUrl}/health`, { signal: AbortSignal.timeout(2_000) });
       if (!res.ok) return null;
-      const body = (await res.json()) as { voice?: string };
-      return body.voice ?? "tuntematon";
+      const body = (await res.json()) as Partial<LocalSpeechHealth>;
+      return { voice: body.voice ?? "tuntematon", stt: body.stt ?? "unavailable", f5: body.f5 ?? "unavailable" };
     } catch {
       return null;
     }
@@ -112,9 +130,11 @@ export class PiperSpeaker implements Speaker {
         method: "POST",
         headers: { "Content-Type": "application/json; charset=utf-8" },
         body: JSON.stringify({
-          text: forPiper(cleanForSpeech(text)),
+          text: prepareLocalText(text, this.engine),
+          // Piperin säädöt lähetetään aina: palvelu käyttää niitä myös, jos F5 ei ole valmis.
           length_scale: voice.piper.lengthScale,
           pitch: voice.piper.pitch,
+          ...(this.engine === "f5" ? { engine: "f5", ref: voice.f5.ref, speed: voice.f5.speed } : {}),
         }),
         signal: AbortSignal.timeout(this.timeoutMs),
       });

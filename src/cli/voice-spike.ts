@@ -2,7 +2,9 @@
  * Äänikokeilu (vaihe 2, spike): varmistaa, että botti pystyy liittymään äänikanavalle,
  * soittamaan ääntä ja vastaanottamaan pelaajan puhetta.
  *
- *   npm run voice:spike
+ *   npm run voice:spike                    kokeilu: nauhoita ja soita takaisin
+ *   npm run voice:spike -- --record 5      nauhoita 5 pätkää testiaineistoksi
+ *   npm run voice:ref -- pirkko             nauhoita ostajan F5-referenssiääni (oma tai luvan antaneen ääni)
  *
  * 1. Odottaa, että joku liittyy äänikanavalle palvelimella DISCORD_GUILD_ID (max 90 s).
  * 2. Liittyy samalle kanavalle ja soittaa merkkiäänen.
@@ -13,7 +15,7 @@
  */
 import "dotenv/config";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   AudioPlayerStatus,
@@ -28,6 +30,7 @@ import {
 import { Client, Events, GatewayIntentBits, type Guild, type VoiceBasedChannel } from "discord.js";
 import prism from "prism-media";
 import { loadConfig } from "../config.js";
+import { LocalTranscriber } from "../voice/transcriber.js";
 
 const OUT_DIR = join("data", "voice-spike");
 const SAMPLE_RATE = 48_000;
@@ -51,6 +54,37 @@ function wavHeader(dataBytes: number): Buffer {
   h.write("data", 36);
   h.writeUInt32LE(dataBytes, 40);
   return h;
+}
+
+/**
+ * Tallentaa nauhoituksen F5-referenssiksi: speech/voices/f5-refs/<nimi>.wav (24 kHz mono) ja <nimi>.txt,
+ * johon kirjoitetaan Whisperin tunnistama teksti. Vanha referenssi säilyy tiedostona <nimi>.wav.bak.
+ */
+async function saveF5Reference(recording: string, name: string): Promise<void> {
+  const dir = join("speech", "voices", "f5-refs");
+  mkdirSync(dir, { recursive: true });
+  const wav = join(dir, `${name}.wav`);
+  const txt = join(dir, `${name}.txt`);
+  if (existsSync(wav)) renameSync(wav, `${wav}.bak`);
+  if (existsSync(txt)) renameSync(txt, `${txt}.bak`);
+
+  const conv = spawnSync("ffmpeg", ["-y", "-loglevel", "error", "-i", recording, "-ac", "1", "-ar", "24000", wav]);
+  if (conv.status !== 0) throw new Error(`FFmpeg epäonnistui: ${conv.stderr.toString()}`);
+  const pcm = spawnSync("ffmpeg", ["-loglevel", "error", "-i", recording, "-f", "s16le", "-ac", "1", "-ar", "16000", "pipe:1"], {
+    maxBuffer: 64 * 1024 * 1024,
+  }).stdout;
+  const seconds = pcm.length / 32_000;
+
+  const config = loadConfig();
+  const text = (await new LocalTranscriber(config.SPEECH_URL).transcribe(pcm, "")).trim();
+  writeFileSync(txt, text, "utf8");
+  rmSync(recording, { force: true });
+
+  log(`✅ Referenssi tallennettu: ${wav} (${seconds.toFixed(1)} s)`);
+  log(`   Tunnistettu teksti (${txt}): "${text}"`);
+  if (seconds < 5 || seconds > 15) log("   ⚠️  Paras pituus on 6–12 s. Nauhoita tarvittaessa uudelleen.");
+  log("   Tarkista, että teksti vastaa täsmälleen sitä, mitä sanoit, ja korjaa tiedosto tarvittaessa.");
+  log("   Ota käyttöön: npx pm2 restart she-sells-speech");
 }
 
 async function play(player: AudioPlayer, file: string): Promise<void> {
@@ -175,8 +209,18 @@ async function main() {
     // --record N: nauhoitetaan N pätkää ilman takaisintoistoa (puheentunnistuksen testiaineistoksi).
     const recordArg = process.argv.indexOf("--record");
     const clips = recordArg >= 0 ? Math.max(1, Number(process.argv[recordArg + 1]) || 5) : 1;
+    // --ref <ostaja>: nauhoitetaan ostajan F5-referenssiääni (oma tai luvan antaneen henkilön ääni).
+    const refArg = process.argv.indexOf("--ref");
+    const refName = refArg >= 0 ? process.argv[refArg + 1] : undefined;
 
-    if (clips === 1) {
+    if (refName) {
+      if (!/^[a-z0-9-]+$/.test(refName)) throw new Error(`Virheellinen ostajan nimi: ${refName}`);
+      log(`✅ Merkkiääni soitettu. Nauhoitetaan ostajan "${refName}" referenssiääni.`);
+      log("   Puhu 6–12 sekuntia yhtenä pätkänä ostajan tyyliin (pidä taukoja alle sekunnin). Nauhoita vain oma äänesi tai luvan antaneen henkilön ääni.");
+      const rec = await recordUtterance(1);
+      await saveF5Reference(rec, refName);
+      await play(player, beep);
+    } else if (clips === 1) {
       log("✅ Merkkiääni soitettu. Sano jotain nyt (esim. 'Myyn sinulle tämän kasetin kympillä').");
       const rec = await recordUtterance(1);
       await play(player, rec);

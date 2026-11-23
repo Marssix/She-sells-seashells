@@ -31,8 +31,8 @@ const EnvSchema = z.object({
   /** whisper = paikallinen (speech/server.py), off = botti ei kuuntele. deepgram/azure eivät ole vielä toteutettuja. */
   STT_PROVIDER: z.enum(["whisper", "off", "deepgram", "azure"]).default("whisper"),
   DEEPGRAM_API_KEY: optional,
-  /** piper = paikallinen (speech/server.py), azure = Azure Speech. elevenlabs ei ole vielä toteutettu. */
-  TTS_PROVIDER: z.enum(["piper", "azure", "elevenlabs"]).default("piper"),
+  /** piper = paikallinen ja nopea, f5 = paikallinen ja luonnollisempi (speech/server.py), azure = Azure Speech. elevenlabs ei ole vielä toteutettu. */
+  TTS_PROVIDER: z.enum(["piper", "f5", "azure", "elevenlabs"]).default("piper"),
   /** Paikallisen puhepalvelun osoite. */
   SPEECH_URL: z.string().url().default("http://127.0.0.1:5005"),
   ELEVENLABS_API_KEY: optional,

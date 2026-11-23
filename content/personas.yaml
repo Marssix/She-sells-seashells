@@ -19,6 +19,8 @@
 #   voiceHint       Äänen sanallinen kuvaus.
 #   voice.azure     Azure-ääni: name (fi-FI-SelmaNeural | fi-FI-NooraNeural | fi-FI-HarriNeural), pitch ja rate muodossa "+5%" / "-10%".
 #   voice.piper     Paikallinen Piper: lengthScale 0.5–2 (>1 = hitaampi), pitch 0.6–1.6 (>1 = korkeampi).
+#   voice.f5        Paikallinen F5 (TTS_PROVIDER=f5): ref = referenssiäänen nimi (speech/voices/f5-refs/<ref>.wav + .txt),
+#                   speed 0.6–1.6 (>1 = nopeampi).
 # Discord sallii enintään 25 ostajaa komennon valintalistassa.
 
 personas:
@@ -47,6 +49,9 @@ personas:
       piper:
         lengthScale: 1.15
         pitch: 1.25
+      f5:
+        ref: pirkko
+        speed: 0.95
   - id: jarmo
     name: Jarmo
     age: 52
@@ -72,6 +77,9 @@ personas:
       piper:
         lengthScale: 0.92
         pitch: 0.97
+      f5:
+        ref: jarmo
+        speed: 1.0
   - id: niko
     name: Niko
     age: 27
@@ -97,6 +105,9 @@ personas:
       piper:
         lengthScale: 0.85
         pitch: 1.06
+      f5:
+        ref: niko
+        speed: 1.05
   - id: veeti
     name: Veeti
     age: 15
@@ -122,6 +133,9 @@ personas:
       piper:
         lengthScale: 1
         pitch: 1.15
+      f5:
+        ref: veeti
+        speed: 1.05
   - id: raimo
     name: Raimo
     age: 61
@@ -147,3 +161,6 @@ personas:
       piper:
         lengthScale: 1.05
         pitch: 0.88
+      f5:
+        ref: raimo
+        speed: 0.95

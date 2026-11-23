@@ -1,11 +1,12 @@
-"""Paikallinen puhepalvelu botille: Piper-puhesynteesi (2a) ja Whisper-puheentunnistus (2b) suomeksi.
+"""Paikallinen puhepalvelu botille: puhesynteesi (Piper tai F5) ja Whisper-puheentunnistus suomeksi.
 
 Käynnistys:  speech\\.venv\\Scripts\\python speech\\server.py   (pm2 käynnistää tämän automaattisesti)
 
 Rajapinta (vain localhost):
     GET  /health  -> {"ok": true, "voice": "...", "sample_rate": 22050, "stt": "ready" | "loading" | "unavailable"}
-    POST /tts     {"text": "...", "length_scale": 1.0, "pitch": 1.0}
-                  -> audio/ogg (Opus, 48 kHz mono), jonka Discord toistaa sellaisenaan
+    POST /tts     {"text": "...", "length_scale": 1.0, "pitch": 1.0}                 (Piper)
+                  {"text": "...", "engine": "f5", "ref": "pirkko", "speed": 1.0, ...} (F5, Piper varalla)
+                  -> audio/ogg (Opus, 48 kHz mono), jonka Discord toistaa sellaisenaan. Otsake X-Engine: piper | f5
     POST /stt     runko: raaka PCM s16le, 16 kHz, mono. Otsake X-Prompt (URL-koodattu): sanastovihje.
                   -> {"text": "...", "duration_s": 2.4, "took_ms": 180}
 
@@ -42,6 +43,8 @@ for _sub in ("cublas", "cudnn", "cuda_nvrtc"):
 
 from piper import PiperVoice, SynthesisConfig  # noqa: E402
 
+from f5_engine import F5Engine  # noqa: E402
+
 HERE = Path(__file__).parent
 VOICE_PATH = Path(os.environ.get("PIPER_VOICE", HERE / "voices" / "fi_FI-harri-medium.onnx"))
 WHISPER_MODEL = os.environ.get("WHISPER_MODEL", "large-v3-turbo")
@@ -57,6 +60,10 @@ voice = PiperVoice.load(str(VOICE_PATH))
 SAMPLE_RATE = voice.config.sample_rate
 # Piperin ONNX-istunto ei ole varmasti säieturvallinen: yksi tuotto kerrallaan (kesto ~0,2 s).
 synth_lock = threading.Lock()
+
+# --- F5 (valinnainen, luonnollisempi ääni) ladataan taustalla; Piper toimii varalla. ---
+f5 = F5Engine()
+F5_ENABLED = os.environ.get("F5_ENABLED", "auto").lower() != "off"
 
 # --- Whisper ladataan taustalla, jotta puhesynteesi on käytössä heti käynnistyksessä. ---
 whisper_model = None
@@ -118,6 +125,17 @@ def synthesize_ogg(text: str, length_scale: float, pitch: float) -> bytes:
     return result.stdout
 
 
+def wav_to_ogg(wav: bytes) -> bytes:
+    """Mikä tahansa WAV -> Ogg/Opus 48 kHz mono (Discordin muoto)."""
+    return subprocess.run(
+        ["ffmpeg", "-loglevel", "error", "-f", "wav", "-i", "pipe:0", "-ar", "48000", "-ac", "1", "-c:a", "libopus", "-b:a", "48k", "-f", "ogg", "pipe:1"],
+        input=wav,
+        capture_output=True,
+        check=True,
+        creationflags=NO_WINDOW,
+    ).stdout
+
+
 def synthesize_pcm16k(text: str) -> bytes:
     """Piper -> PCM s16le 16 kHz mono (Whisperin lämmittelyyn)."""
     buf = io.BytesIO()
@@ -164,7 +182,17 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         if self.path == "/health":
-            self._json(200, {"ok": True, "voice": VOICE_PATH.stem, "sample_rate": SAMPLE_RATE, "stt": stt_state})
+            self._json(
+                200,
+                {
+                    "ok": True,
+                    "voice": VOICE_PATH.stem,
+                    "sample_rate": SAMPLE_RATE,
+                    "stt": stt_state,
+                    "f5": f5.state if F5_ENABLED else "disabled",
+                    "f5_voices": sorted(f5.refs),
+                },
+            )
         else:
             self._json(404, {"error": "not found"})
 
@@ -185,11 +213,20 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(400, {"error": "text puuttuu"})
                 return
             started = time.perf_counter()
-            audio = synthesize_ogg(
-                text,
-                clamp(data.get("length_scale"), 0.5, 2.0, 1.0),
-                clamp(data.get("pitch"), 0.6, 1.6, 1.0),
-            )
+            engine = "piper"
+            audio = b""
+            if data.get("engine") == "f5" and F5_ENABLED and f5.state == "ready":
+                try:
+                    audio = wav_to_ogg(f5.synthesize_wav(text, str(data.get("ref", "")), clamp(data.get("speed"), 0.6, 1.6, 1.0)))
+                    engine = "f5"
+                except Exception as err:  # noqa: BLE001 - F5:n virhe ei estä ostajaa puhumasta: Piper varalla
+                    print(f"F5-virhe, käytetään Piperiä: {type(err).__name__}: {err}", file=sys.stderr)
+            if engine == "piper":
+                audio = synthesize_ogg(
+                    text,
+                    clamp(data.get("length_scale"), 0.5, 2.0, 1.0),
+                    clamp(data.get("pitch"), 0.6, 1.6, 1.0),
+                )
             took_ms = int((time.perf_counter() - started) * 1000)
         except subprocess.CalledProcessError as err:
             print(f"FFmpeg-virhe: {err.stderr.decode(errors='replace')[:300]}", file=sys.stderr)
@@ -204,6 +241,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "audio/ogg")
         self.send_header("Content-Length", str(len(audio)))
         self.send_header("X-Synthesis-Ms", str(took_ms))
+        self.send_header("X-Engine", engine)
         self.end_headers()
         self.wfile.write(audio)
 
@@ -230,6 +268,10 @@ class Handler(BaseHTTPRequestHandler):
 
 def main() -> None:
     threading.Thread(target=load_whisper, daemon=True).start()
+    if F5_ENABLED:
+        threading.Thread(target=f5.load, daemon=True).start()
+    else:
+        f5.state = "disabled"
     server = ThreadingHTTPServer((HOST, PORT), Handler)
     print(f"Puhepalvelu käynnissä: http://{HOST}:{PORT} (ääni {VOICE_PATH.stem}, {SAMPLE_RATE} Hz; Whisper latautuu...)", flush=True)
     server.serve_forever()

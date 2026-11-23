@@ -3,7 +3,7 @@ import { createClient } from "./bot/client.js";
 import { GameManager } from "./bot/games.js";
 import { createClaudeBuyerFactory } from "./ai/buyer.js";
 import { StatsRepository } from "./db/stats.js";
-import { AzureSpeaker, PiperSpeaker, type Speaker } from "./voice/speaker.js";
+import { AzureSpeaker, LocalSpeaker, type Speaker } from "./voice/speaker.js";
 import { LocalTranscriber, type Transcriber } from "./voice/transcriber.js";
 
 const config = loadConfig();
@@ -30,14 +30,17 @@ async function createSpeaker(): Promise<Speaker | null> {
   if (config.TTS_PROVIDER === "elevenlabs") {
     console.warn("ElevenLabs-puhesynteesiä ei ole vielä toteutettu: käytetään paikallista Piperiä.");
   }
-  const piper = new PiperSpeaker(config.SPEECH_URL);
-  const voice = await piper.health();
-  console.log(
-    voice
-      ? `🔊 Äänitila käytössä (paikallinen Piper, ääni ${voice})`
-      : `⚠️  Äänitila: puhepalvelu ${config.SPEECH_URL} ei vastaa vielä. Ostajan puhe toimii, kun palvelu käynnistyy (npm run bot:start).`,
-  );
-  return piper;
+  const engine = config.TTS_PROVIDER === "f5" ? "f5" : "piper";
+  const local = new LocalSpeaker(config.SPEECH_URL, engine);
+  const health = await local.health();
+  if (!health) {
+    console.log(`⚠️  Äänitila: puhepalvelu ${config.SPEECH_URL} ei vastaa vielä. Ostajan puhe toimii, kun palvelu käynnistyy (npm run bot:start).`);
+  } else if (engine === "f5") {
+    console.log(`🔊 Äänitila käytössä (paikallinen F5, tila: ${health.f5}; Piper varalla)`);
+  } else {
+    console.log(`🔊 Äänitila käytössä (paikallinen Piper, ääni ${health.voice})`);
+  }
+  return local;
 }
 const speaker = await createSpeaker();
 
