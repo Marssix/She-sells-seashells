@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import os
 import sys
 import threading
 from pathlib import Path
@@ -20,8 +21,13 @@ MODEL_DIR = HERE / "voices" / "f5"
 REFS_DIR = HERE / "voices" / "f5-refs"
 CKPT = MODEL_DIR / "model_last_20250323.safetensors"
 VOCAB = MODEL_DIR / "vocab.txt"
-# Laskentavaiheet: 16 on testeissä yhtä laadukas kuin oletus 32 mutta ~1,8x nopeampi (~1,25 s per repliikki).
-NFE_STEPS = 16
+# Laskentavaiheet (env F5_NFE_STEPS): 16 on testeissä yhtä laadukas kuin 32 mutta ~2x nopeampi (~1,25 s per repliikki).
+NFE_STEPS = int(os.environ.get("F5_NFE_STEPS", "16"))
+# Kestoarvion väljyys: lyhyimmänkin repliikin puhe vähintään MIN_SPEECH_S, arvio x DURATION_SLACK
+# ja jokaiselle välimerkille PAUSE_S taukoa.
+MIN_SPEECH_S = 1.4
+DURATION_SLACK = 1.1
+PAUSE_S = 0.15
 
 
 def _patch_torchaudio_load() -> None:
@@ -87,6 +93,21 @@ class F5Engine:
             self.state = "unavailable"
             print(f"F5 ei käytettävissä: {type(err).__name__}: {err}", file=sys.stderr, flush=True)
 
+    @staticmethod
+    def _duration(ref_wav: Path, ref_text: str, text: str, speed: float) -> float:
+        """Kokonaiskesto (referenssi + uusi puhe, sekunteina) F5:lle.
+
+        F5 arvioi oletuksena keston pelkästä merkkimäärästä referenssin puhenopeudella. Välimerkkien tauot jäävät
+        huomiotta, ja lyhyissä repliikeissä (esim. "ok. mitä." tai "Okei, no joo, kerro sitten.") kesto loppuu
+        kesken: alun tai lopun sanat jäävät pois. Annetaan väljyyttä ja jokaiselle välimerkille oma tauko.
+        """
+        import soundfile as sf
+
+        ref_s = sf.info(str(ref_wav)).duration
+        estimate = ref_s / max(len(ref_text.encode("utf-8")), 1) * len(text.encode("utf-8")) / speed
+        pauses = PAUSE_S * sum(text.count(c) for c in ".,!?;:")
+        return ref_s + max(MIN_SPEECH_S, estimate * DURATION_SLACK + pauses)
+
     def synthesize_wav(self, text: str, ref: str, speed: float = 1.0) -> bytes:
         """Palauttaa WAV-tiedoston (24 kHz mono) tavuina."""
         import soundfile as sf
@@ -96,9 +117,18 @@ class F5Engine:
         if ref not in self.refs:
             raise KeyError(f"tuntematon F5-ääni: {ref}")
         ref_wav, ref_text = self.refs[ref]
+        # Suomimalli on koulutettu pienaakkosilla: iso alkukirjain jää ääntämättä ("Äiti" -> "iti", "Aion" -> "ion").
+        ref_text, text = ref_text.lower(), text.lower()
         with self._lock, _quiet():
             wav, sr, _ = self._tts.infer(
-                str(ref_wav), ref_text, text, nfe_step=NFE_STEPS, speed=speed, show_info=lambda *a: None, progress=None
+                str(ref_wav),
+                ref_text,
+                text,
+                nfe_step=NFE_STEPS,
+                speed=speed,
+                fix_duration=self._duration(ref_wav, ref_text, text, speed),
+                show_info=lambda *a: None,
+                progress=None,
             )
         buf = io.BytesIO()
         sf.write(buf, wav, sr, format="WAV")
