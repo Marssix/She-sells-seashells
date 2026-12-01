@@ -5,6 +5,7 @@ import {
   type ButtonInteraction,
   type ChatInputCommandInteraction,
   type Message,
+  type TextBasedChannel,
   type ThreadChannel,
 } from "discord.js";
 import { BuyerUnavailableError } from "../ai/buyer.js";
@@ -58,6 +59,25 @@ export function isGameThread(channel: { isThread(): boolean; ownerId?: string | 
   return channel.isThread() && channel.ownerId === botUserId && (channel.name ?? "").startsWith(GAME_THREAD_PREFIX);
 }
 
+/**
+ * Pelin aloituspyyntö: pelaajan slash-komento tai sallitun testibotin viesti.
+ * Discord ei anna bottien käyttää toisten bottien slash-komentoja, joten testibotti aloittaa pelin tekstiviestillä.
+ */
+interface StartRequest {
+  userId: string;
+  sellerName: string;
+  channel: TextBasedChannel | null;
+  /** Virheilmoitus vain pyytäjälle. */
+  fail(content: string): Promise<void>;
+  /** Julkinen aloitusviesti, josta peliketju aloitetaan. */
+  announce(content: string): Promise<Message | null | undefined>;
+}
+
+/** Testibotin aloitusviesti: "!kauppa soita [ostaja]" tai "!kauppa aloita [ostaja]". */
+export const TESTER_COMMAND = /^!kauppa\s+(soita|aloita)(?:\s+([a-zåäö]+))?\s*$/i;
+/** Testibotin lopetusviesti: lopettaa testibotin käynnissä olevan pelin (luovutus). */
+export const TESTER_STOP = /^!kauppa\s+lopeta\s*$/i;
+
 /** Pitää kirjaa käynnissä olevista peleistä (ketju = yksi peli). */
 export class GameManager {
   private readonly games = new Map<string, ActiveGame>();
@@ -76,35 +96,101 @@ export class GameManager {
     private readonly transcriber: Transcriber | null = null,
     /** Päiväraja: pelejä per käyttäjä per vuorokausi (Suomen aikaa), 0 = ei rajaa. */
     private readonly limits: DailyLimits = { dailyGames: 0, exemptUserIds: new Set() },
+    /** Testibotit, jotka saavat aloittaa pelin viestillä (TESTER_BOT_IDS). Testibotti on itse pelin myyjä. */
+    private readonly testerBotIds: Set<string> = new Set(),
   ) {}
 
   /** Lasketaanko tämän käyttäjän pelit päivärajaan. */
   private countsTowardLimit(userId: string): boolean {
-    return !!this.stats && this.limits.dailyGames > 0 && !this.limits.exemptUserIds.has(userId);
+    return !!this.stats && this.limits.dailyGames > 0 && !this.limits.exemptUserIds.has(userId) && !this.testerBotIds.has(userId);
   }
 
   async start(interaction: ChatInputCommandInteraction, personaId: string | null, withVoice = false): Promise<void> {
-    const existing = this.threadByUser.get(interaction.user.id);
-    if (existing) {
-      await interaction.reply({ content: `Sinulla on jo kauppa käynnissä: <#${existing}>`, flags: MessageFlags.Ephemeral });
+    await this.begin(
+      {
+        userId: interaction.user.id,
+        sellerName: interaction.member && "displayName" in interaction.member ? interaction.member.displayName : interaction.user.username,
+        channel: interaction.channel,
+        fail: async (content) => {
+          await interaction.reply({ content, flags: MessageFlags.Ephemeral });
+        },
+        announce: async (content) => (await interaction.reply({ content, withResponse: true })).resource?.message,
+      },
+      personaId,
+      withVoice,
+    );
+  }
+
+  /**
+   * Saako käyttäjä pelata tätä peliä: myyjä itse, tai testibotin pelissä kuka tahansa ihminen
+   * (voi kirjoittaa myyntipuhetta ketjuun ja käyttää nappeja, esim. Luovuta lopettaa testin).
+   */
+  private canControl(game: ActiveGame, userId: string, isBot: boolean): boolean {
+    const { sellerId } = game.session.state;
+    return userId === sellerId || (!isBot && this.testerBotIds.has(sellerId));
+  }
+
+  /** Testibotti lopettaa oman pelinsä (ks. TESTER_STOP). */
+  private async stopTesterGame(message: Message): Promise<void> {
+    const threadId = this.threadByUser.get(message.author.id);
+    const game = threadId ? this.games.get(threadId) : undefined;
+    if (!game) {
+      await message.reply("Ei käynnissä olevaa testipeliä.");
       return;
     }
-    const channel = interaction.channel;
+    console.log(`🧪 Testibotti ${message.author.username} lopettaa pelin`);
+    await this.afterChange(game, game.session.giveUp());
+    await message.reply(`🛑 Testipeli lopetettu: <#${game.thread.id}>`);
+  }
+
+  /** Sallitun testibotin aloitusviesti (ks. TESTER_COMMAND). */
+  private async onTesterMessage(message: Message): Promise<void> {
+    const match = TESTER_COMMAND.exec(message.content.trim());
+    if (!match) return;
+    const mode = match[1]!.toLowerCase();
+    const personaId = match[2]?.toLowerCase() ?? null;
+    if (personaId && !getPersona(personaId)) {
+      await message.reply(`Tuntematon ostaja: ${personaId}. Vaihtoehdot: ${personas.map((p) => p.id).join(", ")}`);
+      return;
+    }
+    console.log(`🧪 Testibotti ${message.author.username} aloittaa pelin (${mode}, ostaja: ${personaId ?? "satunnainen"})`);
+    await this.begin(
+      {
+        userId: message.author.id,
+        sellerName: message.member?.displayName ?? message.author.username,
+        channel: message.channel,
+        fail: async (content) => {
+          await message.reply(content);
+        },
+        announce: (content) => message.reply(content),
+      },
+      personaId,
+      mode === "soita",
+    );
+  }
+
+  private async begin(req: StartRequest, personaId: string | null, withVoice: boolean): Promise<void> {
+    const existing = this.threadByUser.get(req.userId);
+    if (existing) {
+      await req.fail(`Sinulla on jo kauppa käynnissä: <#${existing}>`);
+      return;
+    }
+    const channel = req.channel;
     if (!channel || channel.type !== ChannelType.GuildText) {
-      await interaction.reply({ content: "Aloita kauppa tavallisella tekstikanavalla (ei ketjussa tai yksityisviestissä).", flags: MessageFlags.Ephemeral });
+      await req.fail("Aloita kauppa tavallisella tekstikanavalla (ei ketjussa tai yksityisviestissä).");
       return;
     }
 
     // Päiväraja: suojaa botin ylläpitäjää tekoälyn käyttökuluilta.
     const day = helsinkiDay();
-    const counted = this.countsTowardLimit(interaction.user.id);
-    if (counted && this.stats!.gamesStarted(interaction.user.id, day) >= this.limits.dailyGames) {
-      await interaction.reply({ content: dailyLimitReachedMessage(this.limits.dailyGames), flags: MessageFlags.Ephemeral });
+    const counted = this.countsTowardLimit(req.userId);
+    if (counted && this.stats!.gamesStarted(req.userId, day) >= this.limits.dailyGames) {
+      await req.fail(dailyLimitReachedMessage(this.limits.dailyGames));
       return;
     }
 
     // Äänitila: tarkistetaan ennen kuin mitään luodaan, jotta virheestä kerrotaan vain pelaajalle.
-    const voiceChannel = withVoice ? channel.guild.members.cache.get(interaction.user.id)?.voice.channel ?? null : null;
+    const voiceChannel = withVoice ? channel.guild.voiceStates.cache.get(req.userId)?.channel ?? null : null;
     if (withVoice) {
       const problem = !this.speaker
         ? "Äänitila ei ole käytössä tällä botilla (puhesynteesiä ei ole määritetty). Pelaa tekstinä: `/kauppa aloita`."
@@ -117,7 +203,7 @@ export class GameManager {
               ? `Botilla ei ole oikeutta liittyä tai puhua kanavalla ${voiceChannel.name}.`
               : null;
       if (problem) {
-        await interaction.reply({ content: problem, flags: MessageFlags.Ephemeral });
+        await req.fail(problem);
         return;
       }
       this.voiceGuilds.add(channel.guildId);
@@ -125,16 +211,14 @@ export class GameManager {
 
     const persona = (personaId && getPersona(personaId)) || pick(personas);
     const product = pick(products);
-    const sellerName = interaction.member && "displayName" in interaction.member ? interaction.member.displayName : interaction.user.username;
+    const { sellerName } = req;
 
     let voice: VoiceLine | null = null;
-    const gamesToday = counted ? this.stats!.addGameStart(interaction.user.id, day) : null;
+    const gamesToday = counted ? this.stats!.addGameStart(req.userId, day) : null;
     try {
-      const response = await interaction.reply({
-        content: `🛒 **${sellerName}** yrittää myydä tuotteen *${product.name}* ostajalle ${persona.emoji} **${persona.name}**. Seuraa ketjussa!`,
-        withResponse: true,
-      });
-      const announce = response.resource?.message;
+      const announce = await req.announce(
+        `🛒 **${sellerName}** yrittää myydä tuotteen *${product.name}* ostajalle ${persona.emoji} **${persona.name}**. Seuraa ketjussa!`,
+      );
       if (!announce) throw new Error("Aloitusviestiä ei saatu.");
 
       const thread = await announce.startThread({
@@ -142,7 +226,7 @@ export class GameManager {
         autoArchiveDuration: 60,
       });
 
-      const session = new GameSession(persona, product, interaction.user.id, this.buyerFactory(persona, product));
+      const session = new GameSession(persona, product, req.userId, this.buyerFactory(persona, product));
       const statusMessage = await thread.send({ embeds: [statusEmbed(session.state, sellerName)], components: statusButtons(session.state) });
 
       const listening = !!this.transcriber;
@@ -151,7 +235,7 @@ export class GameManager {
           voice = await VoiceLine.open(voiceChannel, this.speaker, persona.voice, listening);
           await thread.send(
             listening
-              ? `🔊 ${persona.emoji} ${persona.name} puhuu kanavalla <#${voiceChannel.id}>.\n🎙️ Botti kuuntelee kanavalla **vain myyjää** <@${interaction.user.id}>. Puhe muutetaan tekstiksi tähän ketjuun, eikä ääntä tallenneta.`
+              ? `🔊 ${persona.emoji} ${persona.name} puhuu kanavalla <#${voiceChannel.id}>.\n🎙️ Botti kuuntelee kanavalla **vain myyjää** <@${req.userId}>. Puhe muutetaan tekstiksi tähän ketjuun, eikä ääntä tallenneta.`
               : `🔊 ${persona.emoji} ${persona.name} puhuu kanavalla <#${voiceChannel.id}>. Botti ei kuuntele: myyntipuhe kirjoitetaan tähän ketjuun.`,
           );
         } catch (err) {
@@ -163,10 +247,13 @@ export class GameManager {
 
       await thread.send(buyerLine(persona, persona.greeting));
       void voice?.say(persona.greeting);
+      const testerGame = this.testerBotIds.has(req.userId);
       await thread.send(
-        voice && listening
-          ? `-# <@${interaction.user.id}>, puhu ostajalle äänikanavalla (tai kirjoita tähän ketjuun). Odota, että ostaja on puhunut loppuun, ennen kuin vastaat.`
-          : `-# <@${interaction.user.id}>, kirjoita myyntipuheesi tähän ketjuun. Vain sinun viestisi lasketaan.`,
+        testerGame
+          ? `-# 🧪 Testipeli: <@${req.userId}> myy äänitiedostoilla. Kuka tahansa voi myös kirjoittaa myyntipuhetta tähän ketjuun, ja **Luovuta**-nappi lopettaa testin.`
+          : voice && listening
+          ? `-# <@${req.userId}>, puhu ostajalle äänikanavalla (tai kirjoita tähän ketjuun). Odota, että ostaja on puhunut loppuun, ennen kuin vastaat.`
+          : `-# <@${req.userId}>, kirjoita myyntipuheesi tähän ketjuun. Vain sinun viestisi lasketaan.`,
       );
       if (gamesToday !== null) {
         await thread.send(`-# Tämän päivän kaupat: ${gamesToday}/${this.limits.dailyGames}. Raja nollautuu keskiyöllä (Suomen aikaa).`);
@@ -174,7 +261,7 @@ export class GameManager {
 
       if (voice && listening) {
         const threadId = thread.id;
-        voice.listen(interaction.user.id, (pcm16k, seconds) => {
+        voice.listen(req.userId, (pcm16k, seconds) => {
           this.onSpeech(threadId, pcm16k, seconds).catch((err) => console.error("Puheen käsittely epäonnistui:", err));
         });
       }
@@ -188,25 +275,30 @@ export class GameManager {
         idleTimer: this.armIdleTimer(thread.id),
         voice,
       });
-      this.threadByUser.set(interaction.user.id, thread.id);
+      this.threadByUser.set(req.userId, thread.id);
     } catch (err) {
       // Aloitus epäonnistui kesken: vapautetaan äänikanava, ettei palvelin jää lukkoon,
       // eikä botin virhe kuluta pelaajan päivärajaa.
       if (withVoice) this.voiceGuilds.delete(channel.guildId);
-      if (gamesToday !== null) this.stats!.removeGameStart(interaction.user.id, day);
+      if (gamesToday !== null) this.stats!.removeGameStart(req.userId, day);
       await (voice as VoiceLine | null)?.close();
       throw err;
     }
   }
 
   async onMessage(message: Message): Promise<void> {
-    if (message.author.bot) return;
+    if (message.author.bot) {
+      if (!this.testerBotIds.has(message.author.id)) return;
+      if (TESTER_STOP.test(message.content.trim())) await this.stopTesterGame(message);
+      else if (!this.games.has(message.channelId)) await this.onTesterMessage(message);
+      return;
+    }
     const game = this.games.get(message.channelId);
     if (!game) {
       await this.notifyNoActiveGame(message);
       return;
     }
-    if (message.author.id !== game.session.state.sellerId) return;
+    if (!this.canControl(game, message.author.id, false)) return;
 
     if (game.session.state.status === "final_offer") {
       await message.reply("Ostajan kärsivällisyys on loppu. Hyväksy tai hylkää viimeinen tarjous napeilla.");
@@ -281,7 +373,7 @@ export class GameManager {
       await interaction.reply({ content: NO_ACTIVE_GAME_MESSAGE, flags: MessageFlags.Ephemeral });
       return;
     }
-    if (interaction.user.id !== game.session.state.sellerId) {
+    if (!this.canControl(game, interaction.user.id, interaction.user.bot)) {
       await interaction.reply({ content: "Vain myyjä voi käyttää näitä nappeja. Aloita oma kauppa komennolla /kauppa aloita.", flags: MessageFlags.Ephemeral });
       return;
     }

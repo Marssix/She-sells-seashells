@@ -25,6 +25,8 @@ const EnvSchema = z.object({
   }),
   /** Pilkuilla erotetut Discord-käyttäjätunnukset, joita päiväraja ei koske (esim. ylläpitäjä). */
   LIMIT_EXEMPT_USER_IDS: optional.transform((v) => new Set((v ?? "").split(",").map((s) => s.trim()).filter(Boolean))),
+  // Testibotit (esim. Terrified Tester), jotka saavat aloittaa pelin viestillä "!kauppa soita [ostaja]". Tyhjä = pois päältä.
+  TESTER_BOT_IDS: optional.transform((v) => new Set((v ?? "").split(",").map((s) => s.trim()).filter(Boolean))),
 
   ANTHROPIC_API_KEY: optional,
 
