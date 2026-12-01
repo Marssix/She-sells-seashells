@@ -108,15 +108,21 @@ def clamp(value: object, lo: float, hi: float, default: float) -> float:
     return min(hi, max(lo, v))
 
 
+# Kaikille äänille sama loppukäsittely: ylipäästö poistaa matalan jyrinän ja loudnorm tasaa
+# äänenvoimakkuuden (EBU R128), jolloin kaikki ostajat kuuluvat Discordissa yhtä kovaa.
+POLISH_AF = "highpass=f=80,loudnorm=I=-16:TP=-1.5:LRA=11"
+OPUS_BITRATE = "64k"
+
+
 def synthesize_ogg(text: str, length_scale: float, pitch: float) -> bytes:
     """Piper -> WAV (22,05 kHz) -> FFmpeg: sävelkorkeus + Ogg/Opus 48 kHz."""
     buf = io.BytesIO()
     with synth_lock, wave.open(buf, "wb") as w:
         voice.synthesize_wav(text, w, syn_config=SynthesisConfig(length_scale=length_scale))
     # Sävelkorkeus: näytetaajuuden muutos nostaa/laskee ääntä, atempo palauttaa tempon ennalleen.
-    af = f"asetrate={int(SAMPLE_RATE * pitch)},aresample=48000,atempo={1 / pitch:.4f}"
+    af = f"asetrate={int(SAMPLE_RATE * pitch)},aresample=48000,atempo={1 / pitch:.4f},{POLISH_AF}"
     result = subprocess.run(
-        ["ffmpeg", "-loglevel", "error", "-f", "wav", "-i", "pipe:0", "-af", af, "-ac", "1", "-c:a", "libopus", "-b:a", "48k", "-f", "ogg", "pipe:1"],
+        ["ffmpeg", "-loglevel", "error", "-f", "wav", "-i", "pipe:0", "-af", af, "-ar", "48000", "-ac", "1", "-c:a", "libopus", "-b:a", OPUS_BITRATE, "-f", "ogg", "pipe:1"],
         input=buf.getvalue(),
         capture_output=True,
         check=True,
@@ -128,7 +134,7 @@ def synthesize_ogg(text: str, length_scale: float, pitch: float) -> bytes:
 def wav_to_ogg(wav: bytes) -> bytes:
     """Mikä tahansa WAV -> Ogg/Opus 48 kHz mono (Discordin muoto)."""
     return subprocess.run(
-        ["ffmpeg", "-loglevel", "error", "-f", "wav", "-i", "pipe:0", "-ar", "48000", "-ac", "1", "-c:a", "libopus", "-b:a", "48k", "-f", "ogg", "pipe:1"],
+        ["ffmpeg", "-loglevel", "error", "-f", "wav", "-i", "pipe:0", "-af", POLISH_AF, "-ar", "48000", "-ac", "1", "-c:a", "libopus", "-b:a", OPUS_BITRATE, "-f", "ogg", "pipe:1"],
         input=wav,
         capture_output=True,
         check=True,
