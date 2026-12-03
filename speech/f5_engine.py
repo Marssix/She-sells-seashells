@@ -26,8 +26,8 @@ NFE_STEPS = int(os.environ.get("F5_NFE_STEPS", "16"))
 # Kestoarvion väljyys: lyhyimmänkin repliikin puhe vähintään MIN_SPEECH_S, arvio x DURATION_SLACK
 # ja jokaiselle välimerkille PAUSE_S taukoa.
 MIN_SPEECH_S = 1.4
-DURATION_SLACK = 1.1
-PAUSE_S = 0.15
+DURATION_SLACK = float(os.environ.get("F5_DURATION_SLACK", "1.05"))
+PAUSE_S = float(os.environ.get("F5_PAUSE_S", "0.10"))
 
 
 def _patch_torchaudio_load() -> None:
