@@ -74,7 +74,16 @@ console.log(
 );
 
 if (config.TESTER_BOT_IDS.size > 0) console.log(`🧪 Testibotteja sallittu: ${config.TESTER_BOT_IDS.size}`);
-const games = new GameManager(createClaudeBuyerFactory(aiConfig), stats, speaker, transcriber, limits, config.TESTER_BOT_IDS);
+if (transcriber) console.log(`✋ Keskeytys ${config.VOICE_INTERRUPT === "on" ? "käytössä: myyjä voi puhua ostajan päälle" : "pois päältä (VOICE_INTERRUPT=off)"}`);
+const games = new GameManager(
+  createClaudeBuyerFactory(aiConfig),
+  stats,
+  speaker,
+  transcriber,
+  limits,
+  config.TESTER_BOT_IDS,
+  config.VOICE_INTERRUPT === "on",
+);
 const client = createClient(games, stats);
 
 const shutdown = async (signal: string) => {

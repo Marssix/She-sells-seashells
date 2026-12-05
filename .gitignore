@@ -12,3 +12,4 @@ logs/
 speech/.venv/
 speech/voices/
 __pycache__/
+reports/

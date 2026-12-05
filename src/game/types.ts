@@ -30,6 +30,12 @@ export interface BuyerDecision {
   seller_asked_price_eur: number | null;
 }
 
+/** Myyjän vuoron lisätiedot ostajalle. */
+export interface TurnContext {
+  /** Myyjä keskeytti ostajan puheen (äänipeli). */
+  interrupted?: boolean;
+}
+
 export type Outcome =
   | { type: "sold"; priceEur: number }
   | { type: "hung_up" }

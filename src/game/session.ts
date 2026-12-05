@@ -10,11 +10,11 @@ import {
   sanitizeSellerText,
   timeOut,
 } from "./engine.js";
-import type { BuyerDecision, GameEvent, GameState } from "./types.js";
+import type { BuyerDecision, GameEvent, GameState, TurnContext } from "./types.js";
 
 /** Rajapinta ostajalle. Oikea toteutus käyttää Claudea, testeissä käytetään skriptattua ostajaa. */
 export interface Buyer {
-  respond(state: GameState, sellerText: string): Promise<BuyerDecision>;
+  respond(state: GameState, sellerText: string, context?: TurnContext): Promise<BuyerDecision>;
 }
 
 export type BuyerFactory = (persona: Persona, product: Product) => Buyer;
@@ -59,7 +59,7 @@ export class GameSession {
     return this.busy;
   }
 
-  async handleSellerMessage(rawText: string): Promise<TurnResult> {
+  async handleSellerMessage(rawText: string, context: TurnContext = {}): Promise<TurnResult> {
     if (this._state.status !== "active") throw new SessionNotActiveError();
     if (this.busy) throw new SessionBusyError();
 
@@ -70,7 +70,7 @@ export class GameSession {
     try {
       const withSeller = recordSellerLine(this._state, text);
       // Jos ostaja epäonnistuu (verkkovirhe tms.), tila ei muutu eikä vuoro kulu.
-      const decision = await this.buyer.respond(withSeller, text);
+      const decision = await this.buyer.respond(withSeller, text, context);
       const { state, events } = applyDecision(withSeller, decision);
       this._state = state;
       return { decision, events, state };

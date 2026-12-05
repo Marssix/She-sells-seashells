@@ -2,7 +2,7 @@
 
 Discord-peli, jossa myyt mitä tahansa tekoälyostajalle.
 
-**Tila:** vaihe 2b. Peli toimii tekstinä, ja äänitilassa (`/kauppa soita`) ostaja puhuu ja myyjä voi puhua myyntipuheensa. Keskeytys ja muut luonnollisuusparannukset (vaihe 2c) ovat tulossa.
+**Tila:** vaihe 2c. Peli toimii tekstinä, ja äänitilassa (`/kauppa soita`) ostaja puhuu ja myyjä voi puhua myyntipuheensa ja keskeyttää ostajan. Päivän haaste ja tulostaulu ovat käytössä.
 
 ## Miten peliä pelataan
 1. `/kauppa aloita [ostaja]`: botti avaa ketjun, jossa saat satunnaisen tuotteen ja ostajan.
@@ -18,11 +18,13 @@ Discord-peli, jossa myyt mitä tahansa tekoälyostajalle.
 
 Ketju arkistoituu minuutti pelin päättymisen jälkeen.
 
-**Äänitila:** liity äänikanavalle ja soita ostajalle komennolla `/kauppa soita [ostaja]`. Botti liittyy samalle kanavalle, lukee ostajan repliikit ääneen ja kuuntelee **vain myyjää**: puhu myyntipuheesi, ja se tunnistetaan tekstiksi ketjuun (paikallinen Whisper, ääntä ei tallenneta). Puheenvuoro päättyy noin 1,2 sekunnin hiljaisuuteen. Odota, että ostaja on puhunut loppuun, ennen kuin vastaat: ostajan puheen aikana alkava puhe ohitetaan. Kirjoittaminen ketjuun toimii myös. Botti voi olla yhdellä äänikanavalla per palvelin, joten palvelimella voi olla kerrallaan yksi äänipeli. Tekstipelejä voi olla rajattomasti.
+**Äänitila:** liity äänikanavalle ja soita ostajalle komennolla `/kauppa soita [ostaja]`. Botti liittyy samalle kanavalle, lukee ostajan repliikit ääneen ja kuuntelee **vain myyjää**: puhu myyntipuheesi, ja se tunnistetaan tekstiksi ketjuun (paikallinen Whisper, ääntä ei tallenneta). Puheenvuoro päättyy noin 1,2 sekunnin hiljaisuuteen. Voit **keskeyttää** ostajan puhumalla selvästi päälle (vähintään noin 0,6 s): ostaja vaikenee, ja ketjussa puheesi merkitään ✋-merkillä. Lyhyet äänet ja hiljainen kaiku ostajan puhuessa ohitetaan. Jos ostaja keskeyttää itsensä (mikrofoni kuulee kaiuttimet), käytä kuulokkeita tai aseta `.env`-tiedostoon `VOICE_INTERRUPT=off`. Kirjoittaminen ketjuun toimii myös. Botti voi olla yhdellä äänikanavalla per palvelin, joten palvelimella voi olla kerrallaan yksi äänipeli. Tekstipelejä voi olla rajattomasti.
 
 **Päiväraja:** jokainen pelaaja voi aloittaa oletuksena 20 kauppaa vuorokaudessa kaikilla palvelimilla yhteensä. Raja nollautuu keskiyöllä Suomen aikaa ja suojaa botin ylläpitäjää tekoälyn käyttökuluilta. Raja säädetään `.env`-tiedostossa asetuksella `DAILY_GAME_LIMIT` (0 = ei rajaa), ja omat testitunnukset voi vapauttaa asetuksella `LIMIT_EXEMPT_USER_IDS`. Jos pelin aloitus epäonnistuu botin virheen takia, peliä ei lasketa.
 
 Muut komennot:
+- `/kauppa haaste [ääni]`: **päivän haaste**. Kaikilla pelaajilla on samana päivänä sama tuote ja ostaja, ja yrityksiä on yksi päivässä per palvelin. Haaste vaihtuu keskiyöllä Suomen aikaa, ja pelin jälkeen näet sijoituksesi.
+- `/kauppa top [lista]`: palvelimen tulostaulu, joko päivän haasteen parhaat (oletus) tai kaikkien aikojen kokonaispisteet. Pelaajat mainitaan ilman ilmoitusta.
 - `/kauppa ostajat`: kaikki ostajat vihjeineen.
 - `/kauppa stats [pelaaja]`: myyntitilastot tällä palvelimella (kaupat, myynti yhteensä, pisteet, paras kauppa, ostajakohtaiset tulokset, titteli).
 - `/kauppa unohda vahvista:True`: poistaa omat tilastosi tältä palvelimelta.
@@ -76,6 +78,15 @@ npm run play -- jarmo     # valittu ostaja
 ```
 Komennot pelin aikana: `/hyvaksy`, `/hylkaa`, `/luovuta`, `/debug`. Terminaali näyttää myös ostajan raakapäätöksen ja viiveen.
 
+### Tasapainota peli (simulaatio)
+`npm run balance` pelaa tekoälymyyjällä pelejä oikeaa Claude-ostajaa vastaan ilman Discordia ja raportoi ostajittain myyntiprosentin, hinnat, pisteet, vuorot ja heikkouden löytymisen. Kaikki ostajat pelaavat samat tuotteet, joten tulokset ovat vertailukelpoisia.
+```bash
+npm run balance -- --pelit 5                      # näyttää suunnitelman, ei API-kutsuja
+npm run balance -- --pelit 5 --aja                # pelaa (maksaa API-krediittejä)
+npm run balance -- --ostajat raimo,veeti --myyja-malli claude-haiku-5-5 --rinnakkain 4 --aja
+```
+Raportti tallentuu kansioon `reports/` (Markdown ja JSON, jossa myös keskustelut). Kansio ei ole gitissä.
+
 ## Skriptit
 | Komento | Tekee |
 |---|---|
@@ -85,6 +96,7 @@ Komennot pelin aikana: `/hyvaksy`, `/hylkaa`, `/luovuta`, `/debug`. Terminaali n
 | `npm run play` | Pelitesti terminaalissa |
 | `npm run deploy-commands` | Rekisteröi slash-komennot vain `DISCORD_GUILD_ID`-testipalvelimelle (päivittyy heti) |
 | `npm run deploy-commands -- --global` | Rekisteröi komennot kaikille palvelimille, joilla botti on, ja poistaa testipalvelimen kopiot |
+| `npm run balance -- --pelit 5 [--aja]` | Tasapainosimulaatio: tekoälymyyjä pelaa pelejä jokaista ostajaa vastaan ja raportoi tulokset (`--aja` kuluttaa API-krediittejä) |
 | `npm test` | Vitest-testit |
 | `npm run spec:validate` | Tarkistaa OpenSpec-speksit (`openspec validate --all --strict`) |
 | `npm run typecheck` / `npm run lint` | Tyyppi- ja tyylitarkistus |

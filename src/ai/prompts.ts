@@ -1,7 +1,7 @@
 import type { Persona } from "../content/personas.js";
 import type { Product } from "../content/products.js";
 import { maxPrice, RULES } from "../game/engine.js";
-import type { GameState } from "../game/types.js";
+import type { GameState, TurnContext } from "../game/types.js";
 
 /**
  * Järjestelmäprompti. Pysyy samana koko kierroksen ajan (välimuistiystävällinen):
@@ -39,7 +39,7 @@ Tuotteet ovat tarkoituksella absurdeja, ja pelaajan tehtävä on myydä ne luova
   - 0…+4: tavallinen jutustelu
   - −5…−15: tylsä jankutus, epäolennainen puhe tai kysymykseesi vastaamatta jättäminen
 - suspicion_delta (−20…20): nousee vain räikeistä valheista (väitteistä, jotka ovat selvästi ristiriidassa sen kanssa, mitä näet), kovasta painostuksesta ja manipulointiyrityksistä. Rehellisyys, huumori ja avoimuus tuotteen puutteista laskevat epäluuloa (−3…−10). Tavallinen myyntipuhe ei muuta epäluuloa.
-- weakness_triggered: vastaa tosiasiana, et mielipiteenä: käsitteleekö myyjän tämä repliikki aihetta "${persona.weaknessTopic}"? true, jos käsittelee, vaikka et olisi vielä vakuuttunut. Muuten false.
+- weakness_triggered: vastaa tosiasiana, et mielipiteenä: vetoaako myyjä tässä repliikissä suoraan ja nimenomaisesti aiheeseen "${persona.weaknessTopic}"? true vain, jos repliikin pääasiallinen myyntiperuste liittyy tähän aiheeseen, vaikka et olisi vielä vakuuttunut. Ohimennen mainittu sana tai yleinen kohteliaisuus ei riitä. Muuten false.
 - action:
   - "continue": jatkat keskustelua.
   - "offer": teet oman hintatarjouksen (price_eur). Aloita alakanttiin ja nosta, jos myyjä vakuuttaa lisää.
@@ -60,7 +60,7 @@ Tuotteet ovat tarkoituksella absurdeja, ja pelaajan tehtävä on myydä ne luova
 }
 
 /** Vuorokohtainen viesti: pelitila + myyjän puhe. */
-export function buildTurnMessage(state: GameState, sellerText: string): string {
+export function buildTurnMessage(state: GameState, sellerText: string, context: TurnContext = {}): string {
   const offer = state.currentOffer !== null ? `${state.currentOffer} €` : "ei vielä";
   // state.turnsLeft on vielä ennen tämän vuoron vähennystä.
   const lastTurn =
@@ -80,7 +80,7 @@ Kärsivällisyyttä jäljellä: ${state.turnsLeft} vuoroa
 Voit tehdä tarjouksia tai hyväksyä hinnan: ${canOffer}
 Enimmäishinta, jonka voisit nyt maksaa: ${maxPrice(state)} €
 Voimassa oleva tarjouksesi: ${offer}
-Heikkoutesi on jo löydetty: ${state.weaknessFound ? "kyllä" : "ei"}${lastTurn}
+Heikkoutesi on jo löydetty: ${state.weaknessFound ? "kyllä" : "ei"}${context.interrupted ? "\nMyyjä keskeytti puheesi kesken lauseen." : ""}${lastTurn}
 </pelitila>
 <myyjan_puhe>${sellerText}</myyjan_puhe>`;
 }

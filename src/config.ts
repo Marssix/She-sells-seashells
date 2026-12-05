@@ -35,6 +35,8 @@ const EnvSchema = z.object({
   DEEPGRAM_API_KEY: optional,
   /** piper = paikallinen ja nopea, f5 = paikallinen ja luonnollisempi (speech/server.py), azure = Azure Speech. elevenlabs ei ole vielä toteutettu. */
   TTS_PROVIDER: z.enum(["piper", "f5", "azure", "elevenlabs"]).default("piper"),
+  /** on = myyjä voi keskeyttää ostajan puhumalla päälle (äänipeli), off = päälle puhuttu puhe ohitetaan. */
+  VOICE_INTERRUPT: z.enum(["on", "off"]).default("on"),
   /** Paikallisen puhepalvelun osoite. */
   SPEECH_URL: z.string().url().default("http://127.0.0.1:5005"),
   ELEVENLABS_API_KEY: optional,

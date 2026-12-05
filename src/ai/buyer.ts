@@ -5,7 +5,7 @@ import type { AiConfig } from "../config.js";
 import type { Persona } from "../content/personas.js";
 import type { Product } from "../content/products.js";
 import type { Buyer } from "../game/session.js";
-import { BUYER_ACTIONS, EMOTIONS, type BuyerDecision, type GameState } from "../game/types.js";
+import { BUYER_ACTIONS, EMOTIONS, type BuyerDecision, type GameState, type TurnContext } from "../game/types.js";
 import { buildSystemPrompt, buildTurnMessage } from "./prompts.js";
 
 /**
@@ -71,8 +71,8 @@ export class ClaudeBuyer implements Buyer {
     this.system = buildSystemPrompt(persona, product);
   }
 
-  async respond(state: GameState, sellerText: string): Promise<BuyerDecision> {
-    const userMessage: Anthropic.Beta.BetaMessageParam = { role: "user", content: buildTurnMessage(state, sellerText) };
+  async respond(state: GameState, sellerText: string, context: TurnContext = {}): Promise<BuyerDecision> {
+    const userMessage: Anthropic.Beta.BetaMessageParam = { role: "user", content: buildTurnMessage(state, sellerText, context) };
     const messages = [...this.history, userMessage];
 
     let response;

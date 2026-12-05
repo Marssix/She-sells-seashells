@@ -1,7 +1,8 @@
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from "discord.js";
 import { getPersona, type Persona } from "../content/personas.js";
 import { getProduct } from "../content/products.js";
-import type { UserStats } from "../db/stats.js";
+import type { AllTimeEntry, ChallengeEntry, UserStats } from "../db/stats.js";
+import { formatDay, type DailyChallenge } from "../game/challenge.js";
 import { computeScore, scoringValue } from "../game/engine.js";
 import type { Emotion, GameEvent, GameState, Outcome } from "../game/types.js";
 
@@ -242,4 +243,38 @@ export function personaListEmbed(personas: Persona[]): EmbedBuilder {
         .join("\n\n"),
     )
     .setFooter({ text: "Aloita: /kauppa aloita [ostaja]" });
+}
+
+const MEDALS = ["🥇", "🥈", "🥉"];
+const place = (i: number) => MEDALS[i] ?? `**${i + 1}.**`;
+
+/** Päivän haasteen tulostaulu. Pelaajat mainitaan, mutta viesti lähetetään ilman pingejä (allowedMentions). */
+export function challengeLeaderboardEmbed(challenge: DailyChallenge, entries: ChallengeEntry[]): EmbedBuilder {
+  const { persona, product } = challenge;
+  return new EmbedBuilder()
+    .setColor(COLORS.offer)
+    .setTitle(`🏆 Päivän haaste ${formatDay(challenge.day)}`)
+    .setDescription(
+      [
+        `**${product.name}** → ${persona.emoji} ${persona.name}`,
+        "",
+        ...entries.map(
+          (e, i) => `${place(i)} <@${e.userId}> · ${e.score} p · ${e.outcome === "sold" ? `myyty ${eur(e.priceEur)}` : OUTCOME_LABEL[e.outcome]}`,
+        ),
+      ].join("\n"),
+    )
+    .setFooter({ text: "Yksi yritys päivässä: /kauppa haaste · Kaikkien aikojen parhaat: /kauppa top lista:kaikki" });
+}
+
+/** Kaikkien aikojen tulostaulu tällä palvelimella. */
+export function allTimeLeaderboardEmbed(entries: AllTimeEntry[]): EmbedBuilder {
+  return new EmbedBuilder()
+    .setColor(COLORS.active)
+    .setTitle("🏆 Kaikkien aikojen parhaat myyjät")
+    .setDescription(
+      entries
+        .map((e, i) => `${place(i)} <@${e.userId}> · ${e.totalScore} p · ${e.sold}/${e.played} myyty · ${rankTitle(e.totalScore).title}`)
+        .join("\n"),
+    )
+    .setFooter({ text: "Omat tilastot: /kauppa stats" });
 }

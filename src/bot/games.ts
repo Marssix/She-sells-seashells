@@ -12,8 +12,9 @@ import { BuyerUnavailableError } from "../ai/buyer.js";
 import { getPersona, personas } from "../content/personas.js";
 import { products } from "../content/products.js";
 import { helsinkiDay, toRoundRecord, type StatsRepository } from "../db/stats.js";
+import { dailyChallenge, type DailyChallenge } from "../game/challenge.js";
 import { GameSession, SessionBusyError, type BuyerFactory } from "../game/session.js";
-import type { GameEvent, GameState } from "../game/types.js";
+import type { GameEvent, GameState, TurnContext } from "../game/types.js";
 import type { Speaker } from "../voice/speaker.js";
 import { cleanTranscript, sttPrompt, type Transcriber } from "../voice/transcriber.js";
 import { VoiceLine } from "../voice/voice-line.js";
@@ -33,6 +34,8 @@ interface ActiveGame {
   idleTimer: NodeJS.Timeout;
   /** Äänitilassa: ostajan ääniyhteys. */
   voice: VoiceLine | null;
+  /** Päivän haasteen päivä, tai null jos peli ei ole haaste. */
+  challengeDay: string | null;
 }
 
 const pick = <T>(items: readonly T[]): T => items[Math.floor(Math.random() * items.length)]!;
@@ -94,6 +97,14 @@ export function testerDecisionProblem(accept: boolean, state: Pick<GameState, "s
   return state.status !== "final_offer" ? "Hylätä voi vain viimeisen tarjouksen." : null;
 }
 
+export function challengeAlreadyPlayedMessage(score: number): string {
+  return `Olet jo pelannut tämän päivän haasteen tällä palvelimella (${score} pistettä). Uusi haaste keskiyöllä (Suomen aikaa). Tulokset: \`/kauppa top\``;
+}
+
+export function challengeRankMessage(rank: number, total: number): string {
+  return `🏆 Päivän haaste: sija ${rank}/${total} tällä palvelimella. Tulostaulu: \`/kauppa top\``;
+}
+
 /** Pitää kirjaa käynnissä olevista peleistä (ketju = yksi peli). */
 export class GameManager {
   private readonly games = new Map<string, ActiveGame>();
@@ -114,6 +125,8 @@ export class GameManager {
     private readonly limits: DailyLimits = { dailyGames: 0, exemptUserIds: new Set() },
     /** Testibotit, jotka saavat aloittaa pelin viestillä (TESTER_BOT_IDS). Testibotti on itse pelin myyjä. */
     private readonly testerBotIds: Set<string> = new Set(),
+    /** Vaihe 2c: myyjä voi keskeyttää ostajan puhumalla päälle (VOICE_INTERRUPT). */
+    private readonly voiceInterrupt = false,
   ) {}
 
   /** Lasketaanko tämän käyttäjän pelit päivärajaan. */
@@ -121,7 +134,7 @@ export class GameManager {
     return !!this.stats && this.limits.dailyGames > 0 && !this.limits.exemptUserIds.has(userId) && !this.testerBotIds.has(userId);
   }
 
-  async start(interaction: ChatInputCommandInteraction, personaId: string | null, withVoice = false): Promise<void> {
+  async start(interaction: ChatInputCommandInteraction, personaId: string | null, withVoice = false, challenge: DailyChallenge | null = null): Promise<void> {
     await this.begin(
       {
         userId: interaction.user.id,
@@ -134,7 +147,23 @@ export class GameManager {
       },
       personaId,
       withVoice,
+      challenge,
     );
+  }
+
+  /** Päivän haaste: sama tuote ja ostaja kaikille, yksi yritys päivässä per palvelin. */
+  async startChallenge(interaction: ChatInputCommandInteraction, withVoice: boolean): Promise<void> {
+    if (!this.stats || !interaction.guildId) {
+      await interaction.reply({ content: "Päivän haaste ei ole käytettävissä täällä.", flags: MessageFlags.Ephemeral });
+      return;
+    }
+    const challenge = dailyChallenge(helsinkiDay(), personas, products);
+    const previous = this.stats.challengeResult(interaction.user.id, interaction.guildId, challenge.day);
+    if (previous) {
+      await interaction.reply({ content: challengeAlreadyPlayedMessage(previous.score), flags: MessageFlags.Ephemeral });
+      return;
+    }
+    await this.start(interaction, null, withVoice, challenge);
   }
 
   /** Saako käyttäjä ohjata tätä peliä (ks. canControlGame). */
@@ -194,7 +223,7 @@ export class GameManager {
     );
   }
 
-  private async begin(req: StartRequest, personaId: string | null, withVoice: boolean): Promise<void> {
+  private async begin(req: StartRequest, personaId: string | null, withVoice: boolean, challenge: DailyChallenge | null = null): Promise<void> {
     const existing = this.threadByUser.get(req.userId);
     if (existing) {
       await req.fail(`Sinulla on jo kauppa käynnissä: <#${existing}>`);
@@ -234,15 +263,15 @@ export class GameManager {
       this.voiceGuilds.add(channel.guildId);
     }
 
-    const persona = (personaId && getPersona(personaId)) || pick(personas);
-    const product = pick(products);
+    const persona = challenge?.persona ?? ((personaId && getPersona(personaId)) || pick(personas));
+    const product = challenge?.product ?? pick(products);
     const { sellerName } = req;
 
     let voice: VoiceLine | null = null;
     const gamesToday = counted ? this.stats!.addGameStart(req.userId, day) : null;
     try {
       const announce = await req.announce(
-        `🛒 **${sellerName}** yrittää myydä tuotteen *${product.name}* ostajalle ${persona.emoji} **${persona.name}**. Seuraa ketjussa!`,
+        `🛒 ${challenge ? "🏆 **Päivän haaste:** " : ""}**${sellerName}** yrittää myydä tuotteen *${product.name}* ostajalle ${persona.emoji} **${persona.name}**. Seuraa ketjussa!`,
       );
       if (!announce) throw new Error("Aloitusviestiä ei saatu.");
 
@@ -257,7 +286,7 @@ export class GameManager {
       const listening = !!this.transcriber;
       if (voiceChannel && this.speaker) {
         try {
-          voice = await VoiceLine.open(voiceChannel, this.speaker, persona.voice, listening);
+          voice = await VoiceLine.open(voiceChannel, this.speaker, persona.voice, listening, listening && this.voiceInterrupt);
           await thread.send(
             listening
               ? `🔊 ${persona.emoji} ${persona.name} puhuu kanavalla <#${voiceChannel.id}>.\n🎙️ Botti kuuntelee kanavalla **vain myyjää** <@${req.userId}>. Puhe muutetaan tekstiksi tähän ketjuun, eikä ääntä tallenneta.`
@@ -277,17 +306,20 @@ export class GameManager {
         testerGame
           ? `-# 🧪 Testipeli: <@${req.userId}> myy äänitiedostoilla. Kuka tahansa voi myös kirjoittaa myyntipuhetta tähän ketjuun, ja **Luovuta**-nappi lopettaa testin.`
           : voice && listening
-          ? `-# <@${req.userId}>, puhu ostajalle äänikanavalla (tai kirjoita tähän ketjuun). Odota, että ostaja on puhunut loppuun, ennen kuin vastaat.`
+          ? `-# <@${req.userId}>, puhu ostajalle äänikanavalla (tai kirjoita tähän ketjuun). ${this.voiceInterrupt ? "Voit keskeyttää ostajan puhumalla selvästi päälle." : "Odota, että ostaja on puhunut loppuun, ennen kuin vastaat."}`
           : `-# <@${req.userId}>, kirjoita myyntipuheesi tähän ketjuun. Vain sinun viestisi lasketaan.`,
       );
+      if (challenge) {
+        await thread.send("-# 🏆 Päivän haaste: kaikilla on tänään sama tuote ja ostaja, ja yrityksiä on yksi. Tulokset: `/kauppa top`");
+      }
       if (gamesToday !== null) {
         await thread.send(`-# Tämän päivän kaupat: ${gamesToday}/${this.limits.dailyGames}. Raja nollautuu keskiyöllä (Suomen aikaa).`);
       }
 
       if (voice && listening) {
         const threadId = thread.id;
-        voice.listen(req.userId, (pcm16k, seconds) => {
-          this.onSpeech(threadId, pcm16k, seconds).catch((err) => console.error("Puheen käsittely epäonnistui:", err));
+        voice.listen(req.userId, (pcm16k, seconds, info) => {
+          this.onSpeech(threadId, pcm16k, seconds, info.interrupted).catch((err) => console.error("Puheen käsittely epäonnistui:", err));
         });
       }
 
@@ -299,6 +331,7 @@ export class GameManager {
         sellerName,
         idleTimer: this.armIdleTimer(thread.id),
         voice,
+        challengeDay: challenge?.day ?? null,
       });
       this.threadByUser.set(req.userId, thread.id);
     } catch (err) {
@@ -343,7 +376,7 @@ export class GameManager {
    * Vaihe 2b: myyjän puheenvuoro äänikanavalta. Puhe tunnistetaan, näytetään ketjussa
    * ja käsitellään täsmälleen kuten kirjoitettu myyntipuhe.
    */
-  private async onSpeech(threadId: string, pcm16k: Buffer, seconds: number): Promise<void> {
+  private async onSpeech(threadId: string, pcm16k: Buffer, seconds: number, interrupted = false): Promise<void> {
     const game = this.games.get(threadId);
     if (!game || !this.transcriber) return;
     const { session, thread } = game;
@@ -363,12 +396,12 @@ export class GameManager {
     if (!text) return; // kohinaa tai hiljaisuutta
     if (!this.games.has(threadId) || session.state.status !== "active" || session.isBusy) return;
 
-    await thread.send(`🎙️ **${game.sellerName}:** ${text}`);
-    await this.playSellerTurn(game, text, (msg) => thread.send(msg).then(() => {}));
+    await thread.send(`${interrupted ? "🎙️✋" : "🎙️"} **${game.sellerName}:** ${text}`);
+    await this.playSellerTurn(game, text, (msg) => thread.send(msg).then(() => {}), { interrupted });
   }
 
   /** Yksi myyjän vuoro (kirjoitettu tai puhuttu): ostaja vastaa tekstinä ja äänitilassa ääneen. */
-  private async playSellerTurn(game: ActiveGame, text: string, notify: (msg: string) => Promise<void>): Promise<void> {
+  private async playSellerTurn(game: ActiveGame, text: string, notify: (msg: string) => Promise<void>, context: TurnContext = {}): Promise<void> {
     const { session, thread } = game;
     clearTimeout(game.idleTimer);
     game.idleTimer = this.armIdleTimer(thread.id);
@@ -376,7 +409,7 @@ export class GameManager {
     await thread.sendTyping().catch(() => {});
     const typing = setInterval(() => void thread.sendTyping().catch(() => {}), 8000);
     try {
-      const { decision, events, state } = await session.handleSellerMessage(text);
+      const { decision, events, state } = await session.handleSellerMessage(text, context);
       clearInterval(typing);
       await thread.send(buyerLine(state.persona, decision.reply, decision.emotion));
       void game.voice?.say(decision.reply);
@@ -426,7 +459,7 @@ export class GameManager {
       clearTimeout(game.idleTimer);
       this.games.delete(thread.id);
       this.threadByUser.delete(session.state.sellerId);
-      this.saveStats(game);
+      const saved = this.saveStats(game);
       if (game.voice) {
         // Annetaan viimeisen repliikin soida loppuun, sitten poistutaan kanavalta ja vapautetaan palvelin.
         const voice = game.voice;
@@ -436,6 +469,7 @@ export class GameManager {
         content: "-# Ketju arkistoidaan minuutin kuluttua. Katso omat tilastosi: `/kauppa stats`",
         embeds: [resultEmbed(session.state, sellerName)],
       });
+      if (saved && game.challengeDay) await this.announceChallengeRank(game, game.challengeDay);
       console.log(`Kauppa päättyi: ${sellerName} / ${session.state.persona.id} / ${session.state.outcome?.type}`);
       setTimeout(() => void this.archive(thread), ARCHIVE_DELAY_MS);
     }
@@ -452,14 +486,22 @@ export class GameManager {
     await message.reply(NO_ACTIVE_GAME_MESSAGE).catch((err) => console.warn("Ilmoitus katkenneeseen ketjuun epäonnistui:", err));
   }
 
-  private saveStats(game: ActiveGame): void {
-    if (!this.stats) return;
+  /** Tallentaa päättyneen pelin. Palauttaa false, jos tallennus epäonnistui (ei kaada peliä). */
+  private saveStats(game: ActiveGame): boolean {
+    if (!this.stats) return false;
     try {
-      this.stats.recordRound(toRoundRecord(game.session.state, game.guildId));
+      this.stats.recordRound(toRoundRecord(game.session.state, game.guildId, new Date(), game.challengeDay));
+      return true;
     } catch (err) {
       // Tilastojen tallennusvirhe ei saa kaataa peliä.
       console.error("Tilastojen tallennus epäonnistui:", err);
+      return false;
     }
+  }
+
+  private async announceChallengeRank(game: ActiveGame, day: string): Promise<void> {
+    const rank = this.stats?.challengeRank(game.session.state.sellerId, game.guildId, day);
+    if (rank) await game.thread.send(challengeRankMessage(rank.rank, rank.total));
   }
 
   private async archive(thread: ThreadChannel): Promise<void> {

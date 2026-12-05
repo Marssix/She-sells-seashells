@@ -119,3 +119,12 @@ describe("sisältö", () => {
     for (const p of products) expect(p.trueValueEur).toBeGreaterThanOrEqual(0);
   });
 });
+
+describe("heikkouden tunnistus (tune-buyer-balance)", () => {
+  it("prompti vaatii suoran vetoamisen eikä hyväksy ohimennen mainintaa", () => {
+    const prompt = buildSystemPrompt(persona, product);
+    expect(prompt).toContain(persona.weaknessTopic);
+    expect(prompt).toContain("suoraan ja nimenomaisesti");
+    expect(prompt).toContain("Ohimennen mainittu sana tai yleinen kohteliaisuus ei riitä");
+  });
+});

@@ -17,6 +17,24 @@ export interface RoundRecord {
   weaknessFound: boolean;
   turnsUsed: number;
   endedAt: string;
+  /** Päivän haasteen päivä (YYYY-MM-DD), tai null/puuttuu, jos kauppa ei ollut haaste. */
+  challengeDay?: string | null;
+}
+
+/** Yksi rivi päivän haasteen tulostaulussa. */
+export interface ChallengeEntry {
+  userId: string;
+  score: number;
+  outcome: Outcome["type"];
+  priceEur: number;
+}
+
+/** Yksi rivi kaikkien aikojen tulostaulussa. */
+export interface AllTimeEntry {
+  userId: string;
+  totalScore: number;
+  sold: number;
+  played: number;
 }
 
 export interface PersonaRecord {
@@ -78,7 +96,7 @@ export function helsinkiDay(date: Date = new Date()): string {
 }
 
 /** Muuntaa päättyneen pelin tallennettavaksi riviksi. */
-export function toRoundRecord(state: GameState, guildId: string, endedAt = new Date()): RoundRecord {
+export function toRoundRecord(state: GameState, guildId: string, endedAt = new Date(), challengeDay: string | null = null): RoundRecord {
   const score = computeScore(state);
   return {
     userId: state.sellerId,
@@ -92,6 +110,7 @@ export function toRoundRecord(state: GameState, guildId: string, endedAt = new D
     weaknessFound: state.weaknessFound,
     turnsUsed: state.turn,
     endedAt: endedAt.toISOString(),
+    challengeDay,
   };
 }
 
@@ -103,8 +122,16 @@ export class StatsRepository {
     if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true });
     this.db = new DatabaseSync(path);
     this.db.exec(SCHEMA);
+    this.migrate();
     // Päivärajan laskurit säilytetään vain kuluvalta päivältä.
     this.db.prepare(`DELETE FROM daily_usage WHERE day <> ?`).run(helsinkiDay());
+  }
+
+  /** Päivittää vanhan tietokannan: lisää puuttuvat sarakkeet menettämättä tietoja. */
+  private migrate(): void {
+    const columns = this.db.prepare(`PRAGMA table_info(rounds)`).all() as { name: string }[];
+    if (!columns.some((c) => c.name === "challenge_day")) this.db.exec(`ALTER TABLE rounds ADD COLUMN challenge_day TEXT`);
+    this.db.exec(`CREATE INDEX IF NOT EXISTS rounds_challenge ON rounds (guild_id, challenge_day)`);
   }
 
   /** Montako peliä käyttäjä on aloittanut annettuna päivänä. */
@@ -130,10 +157,23 @@ export class StatsRepository {
   recordRound(r: RoundRecord): void {
     this.db
       .prepare(
-        `INSERT INTO rounds (user_id, guild_id, persona_id, product_id, outcome, price_eur, true_value_eur, score, weakness_found, turns_used, ended_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO rounds (user_id, guild_id, persona_id, product_id, outcome, price_eur, true_value_eur, score, weakness_found, turns_used, ended_at, challenge_day)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
-      .run(r.userId, r.guildId, r.personaId, r.productId, r.outcome, r.priceEur, r.trueValueEur, r.score, r.weaknessFound ? 1 : 0, r.turnsUsed, r.endedAt);
+      .run(
+        r.userId,
+        r.guildId,
+        r.personaId,
+        r.productId,
+        r.outcome,
+        r.priceEur,
+        r.trueValueEur,
+        r.score,
+        r.weaknessFound ? 1 : 0,
+        r.turnsUsed,
+        r.endedAt,
+        r.challengeDay ?? null,
+      );
   }
 
   getUserStats(userId: string, guildId: string): UserStats {
@@ -179,6 +219,48 @@ export class StatsRepository {
       perPersona: personaRows.map((r) => ({ personaId: r.personaId, played: Number(r.played), sold: Number(r.sold ?? 0) })),
       bestSale: best ? { ...best } : null,
     };
+  }
+
+  /** Päivän haasteen tulokset tällä palvelimella: paras ensin, tasapisteissä aiemmin pelannut ensin. */
+  challengeLeaderboard(guildId: string, day: string, limit = 10): ChallengeEntry[] {
+    const rows = this.db
+      .prepare(
+        `SELECT user_id AS userId, score, outcome, price_eur AS priceEur FROM rounds
+         WHERE guild_id = ? AND challenge_day = ? ORDER BY score DESC, ended_at ASC, id ASC LIMIT ?`,
+      )
+      .all(guildId, day, limit) as unknown as ChallengeEntry[];
+    return rows.map((r) => ({ ...r, score: Number(r.score), priceEur: Number(r.priceEur) }));
+  }
+
+  /** Pelaajan tulos päivän haasteessa tällä palvelimella, tai null jos hän ei ole pelannut sitä. */
+  challengeResult(userId: string, guildId: string, day: string): ChallengeEntry | null {
+    const row = this.db
+      .prepare(
+        `SELECT user_id AS userId, score, outcome, price_eur AS priceEur FROM rounds
+         WHERE guild_id = ? AND challenge_day = ? AND user_id = ? ORDER BY id ASC LIMIT 1`,
+      )
+      .get(guildId, day, userId) as ChallengeEntry | undefined;
+    return row ? { ...row, score: Number(row.score), priceEur: Number(row.priceEur) } : null;
+  }
+
+  /** Pelaajan sija päivän haasteessa tällä palvelimella (1 = paras), tai null jos hän ei ole pelannut sitä. */
+  challengeRank(userId: string, guildId: string, day: string): { rank: number; total: number } | null {
+    const ids = this.db
+      .prepare(`SELECT user_id AS userId FROM rounds WHERE guild_id = ? AND challenge_day = ? ORDER BY score DESC, ended_at ASC, id ASC`)
+      .all(guildId, day) as { userId: string }[];
+    const index = ids.findIndex((r) => r.userId === userId);
+    return index < 0 ? null : { rank: index + 1, total: ids.length };
+  }
+
+  /** Kaikkien aikojen kokonaispisteet tällä palvelimella: paras ensin, tasapisteissä aiemmin aloittanut ensin. */
+  allTimeLeaderboard(guildId: string, limit = 10): AllTimeEntry[] {
+    const rows = this.db
+      .prepare(
+        `SELECT user_id AS userId, SUM(score) AS totalScore, SUM(outcome = 'sold') AS sold, COUNT(*) AS played
+         FROM rounds WHERE guild_id = ? GROUP BY user_id ORDER BY totalScore DESC, MIN(id) ASC LIMIT ?`,
+      )
+      .all(guildId, limit) as unknown as AllTimeEntry[];
+    return rows.map((r) => ({ userId: r.userId, totalScore: Number(r.totalScore), sold: Number(r.sold), played: Number(r.played) }));
   }
 
   /** Poistaa käyttäjän kaikki tiedot tältä palvelimelta. Palauttaa poistettujen rivien määrän. */

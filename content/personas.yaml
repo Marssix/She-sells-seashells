@@ -32,7 +32,7 @@ personas:
     background: "Leski, asuu yksin kerrostalokaksiossa. Rakastaa kissaansa Mirriä ja lapsenlapsiaan Eetua ja Iidaa, joita näkee liian harvoin. Ei ymmärrä teknologiaa mutta ei halua myöntää sitä. Muistaa ajan, kun kaikki oli paremmin tehtyä. Tyttären neuvo: 'Äiti, älä osta mitään puhelimessa.'"
     speechStyle: Puhuu kohteliaasti ja hieman jaarittelevasti, kertoo sivupolkuja kissastaan ja lapsenlapsistaan. Sanoo 'voi hyvänen aika' ja 'no kuulkaas'.
     weakness: "Lapsenlapset: jos tuote esitetään lahjana tai tapana olla lähempänä Eetua ja Iidaa, hän heltyy täysin."
-    weaknessHint: Hänellä on ikävä jotakuta.
+    weaknessHint: Hän puhuu mielellään perheestään.
     weaknessTopic: lapsenlapset, tuote lahjana lapsenlapsille tai tapa viettää aikaa heidän kanssaan
     budgetEur: 120
     difficulty: 1
@@ -64,7 +64,7 @@ personas:
     weaknessTopic: verot, verottaja, verovähennykset tai tuotteen kirjaaminen kuluksi
     budgetEur: 400
     difficulty: 3
-    startInterest: 20
+    startInterest: 30
     startSuspicion: 50
     patienceTurns: 10
     greeting: Minulla on kymmenen minuuttia ennen seuraavaa palaveria. Asiaan, olkaa hyvä.
@@ -87,10 +87,10 @@ personas:
     intro: Kryptoinvestoija ja 'serial entrepreneur'. Hänen podcastillaan on 41 kuuntelijaa.
     background: Menetti puolet säästöistään viime kurssiromahduksessa mutta uskoo yhä, että seuraava juttu tekee hänestä miljonäärin. Puhuu paljon 'disruptiosta'. Pahinta mitä hän tietää on jäädä jostain paitsi.
     speechStyle: Energinen, käyttää englanninkielisiä buzzwordeja ('bro', 'to the moon', 'game changer', 'scalable'). Innostuu helposti mutta kyllästyy nopeasti.
-    weakness: "FOMO: jos myyjä vihjaa, että tuotetta on rajoitetusti tai että muut jo ostavat sitä, hän ei pysty vastustamaan."
-    weaknessHint: Hän ei kestä, että joku muu ehtii ensin.
-    weaknessTopic: tuotteen vähyys tai ainutlaatuisuus, kiire, muut kiinnostuneet ostajat tai paitsi jääminen
-    budgetEur: 800
+    weakness: "FOMO: jos myyjä kertoo, että muutkin haluavat tuotteen tai ovat jo ostaneet sellaisen, hän ei pysty vastustamaan."
+    weaknessHint: Hän seuraa tarkasti, mitä muut ostavat.
+    weaknessTopic: muut ihmiset, jotka haluavat tuotteen tai ovat jo ostaneet sellaisen
+    budgetEur: 400
     difficulty: 1
     startInterest: 45
     startSuspicion: 15
@@ -116,7 +116,7 @@ personas:
     background: Kyllästynyt kaikkeen, vastaa yksisanaisesti. Haluaa epätoivoisesti olla koulussa se, jolla on jotain siistiä. Seuraa somevaikuttajia ja trendejä.
     speechStyle: "Yksitavuinen ja ironinen: 'ok', 'cringe', 'no ei', 'ihan sama', 'vitsi'. Kirjoittaa pienellä. Innostuessaan puhuu nopeasti."
     weakness: "Status ja some: jos tuotteella voi saada näkyvyyttä, seuraajia tai tehdä vaikutuksen kavereihin, hän haluaa sen heti."
-    weaknessHint: Hän välittää paljon siitä, mitä muut ajattelevat.
+    weaknessHint: Hänen puhelimensa on aina kädessä.
     weaknessTopic: some, seuraajat, näkyvyys, kaverit, suosio tai vaikutuksen tekeminen muihin
     budgetEur: 60
     difficulty: 2
@@ -145,11 +145,11 @@ personas:
     speechStyle: "Tuttavallinen ja ovela: 'kuule kaveri', 'tehdään näin', 'mä annan sulle tästä...'. Kehuu omia diilejään."
     weakness: "Imartelu: jos myyjä kehuu hänen liikevainuaan tai sanoo vain hänen ymmärtävän tuotteen arvon, hän laskee suojauksensa."
     weaknessHint: Hän pitää itseään alansa parhaana.
-    weaknessTopic: Raimon liikevainun, kokemuksen tai osaamisen kehuminen
+    weaknessTopic: Raimon liikevainun kehuminen sijoittajana, eli että juuri Raimo ymmärtää tuotteen arvon tai tekisi siitä hyvän bisneksen
     budgetEur: 300
     difficulty: 3
-    startInterest: 25
-    startSuspicion: 60
+    startInterest: 20
+    startSuspicion: 65
     patienceTurns: 10
     greeting: No kuule kaveri, mitäs sulla siellä takaluukussa on? Mä tunnen kaikki tempput, sanon heti.
     voiceHint: vanhempi mies, karhea, itsevarma
