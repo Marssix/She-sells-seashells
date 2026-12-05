@@ -77,6 +77,8 @@ interface StartRequest {
 export const TESTER_COMMAND = /^!kauppa\s+(soita|aloita)(?:\s+([a-zåäö]+))?\s*$/i;
 /** Testibotin lopetusviesti: lopettaa testibotin käynnissä olevan pelin (luovutus). */
 export const TESTER_STOP = /^!kauppa\s+lopeta\s*$/i;
+/** Testibotin päätös tarjoukseen pelin ketjussa (botit eivät voi painaa nappeja). */
+export const TESTER_DECISION = /^!kauppa\s+(hyväksy|hylkää)\s*$/i;
 
 /** Pitää kirjaa käynnissä olevista peleistä (ketju = yksi peli). */
 export class GameManager {
@@ -128,6 +130,19 @@ export class GameManager {
   private canControl(game: ActiveGame, userId: string, isBot: boolean): boolean {
     const { sellerId } = game.session.state;
     return userId === sellerId || (!isBot && this.testerBotIds.has(sellerId));
+  }
+
+  /** Testibotti hyväksyy tai hylkää tarjouksen omassa pelissään (ks. TESTER_DECISION). */
+  private async onTesterDecision(game: ActiveGame, message: Message, text: string): Promise<void> {
+    const match = TESTER_DECISION.exec(text);
+    if (!match || message.author.id !== game.session.state.sellerId || game.session.isBusy) return;
+    const accept = match[1]!.toLowerCase() === "hyväksy";
+    const { status, currentOffer } = game.session.state;
+    if (accept ? currentOffer === null : status !== "final_offer") {
+      await message.reply(accept ? "Ei tarjousta hyväksyttäväksi." : "Hylätä voi vain viimeisen tarjouksen.");
+      return;
+    }
+    await this.afterChange(game, accept ? game.session.accept() : game.session.declineFinal());
   }
 
   /** Testibotti lopettaa oman pelinsä (ks. TESTER_STOP). */
@@ -289,8 +304,11 @@ export class GameManager {
   async onMessage(message: Message): Promise<void> {
     if (message.author.bot) {
       if (!this.testerBotIds.has(message.author.id)) return;
-      if (TESTER_STOP.test(message.content.trim())) await this.stopTesterGame(message);
-      else if (!this.games.has(message.channelId)) await this.onTesterMessage(message);
+      const text = message.content.trim();
+      const game = this.games.get(message.channelId);
+      if (TESTER_STOP.test(text)) await this.stopTesterGame(message);
+      else if (game) await this.onTesterDecision(game, message, text);
+      else await this.onTesterMessage(message);
       return;
     }
     const game = this.games.get(message.channelId);
