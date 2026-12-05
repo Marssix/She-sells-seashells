@@ -24,7 +24,8 @@
     "voice:spike": "tsx src/cli/voice-spike.ts",
     "speech:setup": "python speech/setup.py",
     "speech:logs": "pm2 logs she-sells-speech --lines 50",
-    "voice:ref": "tsx src/cli/voice-spike.ts --ref"
+    "voice:ref": "tsx src/cli/voice-spike.ts --ref",
+    "spec:validate": "npx --yes @fission-ai/openspec@2.3.0 validate --all --strict"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.8.0",

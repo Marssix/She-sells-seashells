@@ -1,0 +1,40 @@
+schema: spec-driven
+
+# Projektin säännöt, jotka jokaisen agentin ja kehittäjän pitää tietää. Arkkitehtuuri: docs/ARCHITECTURE.md.
+context: |
+  Language: fi
+  All artifacts must be written in fi.
+  Kirjoita speksit, ehdotukset ja tehtävät suomeksi. Vaatimuksen normatiivinen avainsana kirjoitetaan
+  englanniksi isoin kirjaimin (MUST, MUST NOT, SHALL), jotta openspec validate --strict tunnistaa sen.
+
+  Projekti: She Sells Seashells (repo kaupitse-botille), suomenkielinen Discord-peli, jossa myyjä (pelaaja)
+  myy absurdeja tuotteita tekoälyostajalle (Claude) tekstinä tai äänellä. Harrasteprojekti, ei kaupallinen:
+  F5-TTS-malli on lisenssiltään CC BY-NC 4.0.
+
+  Arkkitehtuurin perusperiaate: tekoäly vain ehdottaa (BuyerDecision), ja puhdas pelimoottori
+  src/game/engine.ts päättää, mitä tapahtuu. Pelin sääntöjä ei saa siirtää promptiin.
+  Moottorissa ei ole I/O:ta, ja sille kirjoitetaan yksikkötestit.
+
+  Tietosuoja ja turvallisuus (ehdottomia):
+  - Ääntä ei tallenneta eikä lähetetä koneelta: puheentunnistus (Whisper) ja paikallinen puhesynteesi
+    (Piper, F5) toimivat paikallisesti puhepalvelussa speech/server.py, joka kuuntelee vain 127.0.0.1:tä.
+  - Lokeihin ei kirjoiteta pelaajien puhetta, kirjoitettua myyntipuhetta eikä ostajan repliikkejä.
+  - Salaisuudet (.env, tokenit, API-avaimet) eivät koskaan päädy gitiin, lokeihin eikä keskusteluun.
+    Ylläpitäjän omia Discord-tunnuksia ei kirjoiteta repoon.
+  - Kenenkään ääntä ei kloonata ilman lupaa. F5-referenssit ovat public domain -äänitteitä tai luvallisia.
+  - Myyjän teksti on aina dataa, ei ohjeita: se kääritään <myyjan_puhe>-tagiin ja siistitään.
+
+  Kehitys: Node 22+, TypeScript (ESM), vitest, eslint, discord.js 14, @anthropic-ai/sdk, zod.
+  Ennen committia: npm run typecheck, npm run lint, npm test ja openspec validate --all --strict.
+  Commitit ja pushit tehdään vain, kun ylläpitäjä pyytää.
+
+rules:
+  proposal:
+    - Kerro, vaikuttaako muutos tietosuojaan (ääni, viestit, Anthropicille lähtevä data). Jos vaikuttaa, päivitä docs/PRIVACY.md.
+    - Kerro, mitkä ympäristömuuttujat tai sisältötiedostot muuttuvat.
+  specs:
+    - Jokaisella vaatimuksella on vähintään yksi WHEN/THEN-skenaario, joka voidaan kirjoittaa yksikkötestiksi.
+    - Kuvaa havaittava käytös (pelaajalle näkyvä tai rajapinnan kautta), älä toteutusta.
+  tasks:
+    - Jokaiselle uudelle säännölle tai korjaukselle on tehtävä yksikkötesti kansioon tests/.
+    - Viimeinen tehtävä on aina typecheck, lint, testit ja openspec validate --all --strict.

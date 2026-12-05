@@ -32,3 +32,16 @@ describe("konfiguraatio", () => {
     expect(loadAiConfig({ ANTHROPIC_MODEL: "claude-haiku-5-5", ANTHROPIC_EFFORT: "" }).ANTHROPIC_MODEL).toBe("claude-haiku-5-5");
   });
 });
+
+describe("luetteloasetukset", () => {
+  it("pilkuilla erotetut tunnukset, välilyönnit ja tyhjät poistetaan", () => {
+    const cfg = loadConfig({ DISCORD_TOKEN: "x", DISCORD_CLIENT_ID: "1", TESTER_BOT_IDS: " 111 , ,222", LIMIT_EXEMPT_USER_IDS: "" });
+    expect([...cfg.TESTER_BOT_IDS]).toEqual(["111", "222"]);
+    expect(cfg.LIMIT_EXEMPT_USER_IDS.size).toBe(0);
+  });
+
+  it("puhepalvelun oletukset", () => {
+    const cfg = loadConfig({ DISCORD_TOKEN: "x", DISCORD_CLIENT_ID: "1" });
+    expect(cfg).toMatchObject({ TTS_PROVIDER: "piper", STT_PROVIDER: "whisper", SPEECH_URL: "http://127.0.0.1:5005", AZURE_SPEECH_REGION: "northeurope", DATABASE_PATH: "data/kauppa.sqlite" });
+  });
+});

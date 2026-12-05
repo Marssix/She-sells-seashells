@@ -13,7 +13,7 @@ import { getPersona, personas } from "../content/personas.js";
 import { products } from "../content/products.js";
 import { helsinkiDay, toRoundRecord, type StatsRepository } from "../db/stats.js";
 import { GameSession, SessionBusyError, type BuyerFactory } from "../game/session.js";
-import type { GameEvent } from "../game/types.js";
+import type { GameEvent, GameState } from "../game/types.js";
 import type { Speaker } from "../voice/speaker.js";
 import { cleanTranscript, sttPrompt, type Transcriber } from "../voice/transcriber.js";
 import { VoiceLine } from "../voice/voice-line.js";
@@ -80,6 +80,20 @@ export const TESTER_STOP = /^!kauppa\s+lopeta\s*$/i;
 /** Testibotin päätös tarjoukseen pelin ketjussa (botit eivät voi painaa nappeja). */
 export const TESTER_DECISION = /^!kauppa\s+(hyväksy|hylkää)\s*$/i;
 
+/**
+ * Saako käyttäjä ohjata peliä: myyjä itse, tai testibotin pelissä kuka tahansa ihminen
+ * (voi kirjoittaa myyntipuhetta ketjuun ja käyttää nappeja, esim. Luovuta lopettaa testin).
+ */
+export function canControlGame(sellerId: string, userId: string, isBot: boolean, testerBotIds: Set<string>): boolean {
+  return userId === sellerId || (!isBot && testerBotIds.has(sellerId));
+}
+
+/** Miksi testibotin päätöstä ei voi toteuttaa, tai null jos voi (hyväksyntä vaatii tarjouksen, hylkäys viimeisen tarjouksen). */
+export function testerDecisionProblem(accept: boolean, state: Pick<GameState, "status" | "currentOffer">): string | null {
+  if (accept) return state.currentOffer === null ? "Ei tarjousta hyväksyttäväksi." : null;
+  return state.status !== "final_offer" ? "Hylätä voi vain viimeisen tarjouksen." : null;
+}
+
 /** Pitää kirjaa käynnissä olevista peleistä (ketju = yksi peli). */
 export class GameManager {
   private readonly games = new Map<string, ActiveGame>();
@@ -123,13 +137,9 @@ export class GameManager {
     );
   }
 
-  /**
-   * Saako käyttäjä pelata tätä peliä: myyjä itse, tai testibotin pelissä kuka tahansa ihminen
-   * (voi kirjoittaa myyntipuhetta ketjuun ja käyttää nappeja, esim. Luovuta lopettaa testin).
-   */
+  /** Saako käyttäjä ohjata tätä peliä (ks. canControlGame). */
   private canControl(game: ActiveGame, userId: string, isBot: boolean): boolean {
-    const { sellerId } = game.session.state;
-    return userId === sellerId || (!isBot && this.testerBotIds.has(sellerId));
+    return canControlGame(game.session.state.sellerId, userId, isBot, this.testerBotIds);
   }
 
   /** Testibotti hyväksyy tai hylkää tarjouksen omassa pelissään (ks. TESTER_DECISION). */
@@ -137,9 +147,9 @@ export class GameManager {
     const match = TESTER_DECISION.exec(text);
     if (!match || message.author.id !== game.session.state.sellerId || game.session.isBusy) return;
     const accept = match[1]!.toLowerCase() === "hyväksy";
-    const { status, currentOffer } = game.session.state;
-    if (accept ? currentOffer === null : status !== "final_offer") {
-      await message.reply(accept ? "Ei tarjousta hyväksyttäväksi." : "Hylätä voi vain viimeisen tarjouksen.");
+    const problem = testerDecisionProblem(accept, game.session.state);
+    if (problem) {
+      await message.reply(problem);
       return;
     }
     await this.afterChange(game, accept ? game.session.accept() : game.session.declineFinal());
