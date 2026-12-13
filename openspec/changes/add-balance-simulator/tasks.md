@@ -16,3 +16,19 @@
 
 - [x] 3.1 `tests/balance.test.ts`: simuloitu peli skriptatuilla ostajalla ja myyjällä, siirron korjaus, tuotekierto, yhteenveto, myyjän pyynnön julkiset tiedot, virhepeli
 - [x] 3.2 typecheck, lint, testit ja `openspec validate --all --strict`
+
+## 4. Tarkastettava raportti
+
+- [x] 4.1 Siirtojen kirjaus `simulateGame`issa: myyjän siirto ja korjaus, ostajan ehdotus, tapahtumat, tila ennen ja jälkeen
+- [x] 4.2 `ClaudeSeller` palauttaa siirron korjaamatta, jotta korjaukset näkyvät raportissa
+- [x] 4.3 `src/sim/report.ts`: README, pelikertomukset, `myyjan-repliikit.tsv`, `kasikirjoitus.md`, `tulokset.json`
+- [x] 4.4 `--raportti <json>`: vanhan ajon raportti ilman API-kutsuja
+- [x] 4.5 `tests/balance-report.test.ts`
+- [x] 4.6 `docs/SIMULATION.md`: prosessi, raportti, tarkastuslista, vinoumat, ajohistoria
+
+## 5. Myyjän hinnoittelu
+
+- [x] 5.1 Myyjän ohje: ei todellista arvoa, panttia eikä ostohintaa hinnan perusteena, ei omaa hintaa ostajan tarjouksen tai todellisen arvon alle, korkea aloitus ja pienet laskut
+- [x] 5.2 Myyjä näkee tuotteen todellisen arvon, kuten pelaaja tilakortista
+- [x] 5.3 Varmista simulaatiolla (ajo 2026-12-13 07-04: pullo 1,6–25 €, ennen 0,07–0,14 €)
+

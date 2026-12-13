@@ -17,7 +17,7 @@ Simulaattorin MUST pelata peli samalla pelimoottorilla ja ostajalla kuin oikea p
 - **THEN** myyjä hyväksyy tai hylkää sen, ja peli päättyy
 
 ### Requirement: Myyjä näkee vain julkiset tiedot
-Tekoälymyyjälle MUST NOT näyttää ostajan salaista heikkoutta, taustaa eikä mittarien arvoja. Myyjä näkee tuotteen, ostajan julkisen esittelyn, heikkousvihjeen, keskustelun ja voimassa olevan tarjouksen, eli saman kuin pelaaja.
+Tekoälymyyjälle MUST NOT näyttää ostajan salaista heikkoutta, taustaa eikä mittarien arvoja. Myyjä näkee tuotteen ja sen todellisen arvon, ostajan julkisen esittelyn, heikkousvihjeen, keskustelun ja voimassa olevan tarjouksen, eli saman kuin pelaaja.
 
 #### Scenario: Salainen heikkous
 - **WHEN** myyjän pyyntö rakennetaan
@@ -42,7 +42,7 @@ Jokaiselle ostajalle MUST pelata samat tuotteet samassa järjestyksessä, jotta 
 - **THEN** kumpikin pelaa samat 3 tuotetta
 
 ### Requirement: Raportti ostajittain
-Simulaattorin MUST raportoida jokaisesta ostajasta: pelien määrä, myyntiprosentti, myytyjen keskihinta ja ylihinnan mediaani, keskipisteet kaikista peleistä, keskimäärin käytetyt vuorot, heikkouden löytymisprosentti ja lopputulokset tyypeittäin. Lisäksi raportoidaan kaikkien pelien yhteenveto ja käytetyt tokenit. Raportti tallennetaan Markdown- ja JSON-tiedostona kansioon `reports/`.
+Simulaattorin MUST raportoida jokaisesta ostajasta: pelien määrä, myyntiprosentti, myytyjen keskihinta ja ylihinnan mediaani, keskipisteet kaikista peleistä, keskimäärin käytetyt vuorot, heikkouden löytymisprosentti ja lopputulokset tyypeittäin. Lisäksi raportoidaan kaikkien pelien yhteenveto ja käytetyt tokenit. Raportti tallennetaan ajokohtaiseen kansioon `reports/`-kansion alle.
 
 #### Scenario: Yhteenveto
 - **WHEN** Pirkolle pelataan 4 peliä, joista 2 myydään hintaan 10 € ja 30 €
@@ -61,3 +61,39 @@ Ilman valitsinta `--aja` simulaattori MUST NOT kutsua API:a. Se näyttää pelie
 #### Scenario: Kuiva ajo
 - **WHEN** ajetaan `npm run balance -- --pelit 10`
 - **THEN** työkalu näyttää suunnitelman ja lopettaa tekemättä yhtään API-kutsua
+
+### Requirement: Siirtojen kirjaus
+Simulaattorin MUST kirjata jokaisesta myyjän siirrosta myyjän siirron ja tekstin, alkuperäisen siirron jos peli korjasi sen, ostajan ehdotuksen sellaisenaan, moottorin tapahtumat ja pelin mittarit siirron jälkeen enimmäishinta mukaan lukien. Lisäksi kirjataan pelin alkutila. Virhe kirjataan siihen siirtoon, jossa se tapahtui.
+
+#### Scenario: Moottori rajaa ehdotuksen
+- **WHEN** ostaja ehdottaa kiinnostukseen +50 ja moottori toteuttaa pienemmän muutoksen
+- **THEN** siirron kirjauksessa on sekä ehdotus +50 että kiinnostus siirron jälkeen
+
+#### Scenario: Korjattu siirto
+- **WHEN** myyjä yrittää hylätä tarjouksen, joka ei ole viimeinen
+- **THEN** kirjauksessa siirto on puhu ja alkuperäinen siirto on hylkää
+
+### Requirement: Tarkastettava raportti
+Raporttikansiossa MUST olla yhteenveto ja pelien hakemisto, jokaisesta pelistä oma kertomus siirto siirrolta, myyjän siirrot taulukkona yksi rivi per siirto, käsikirjoitus eli myyjän ja ostajien ohjeet sellaisina kuin ne ajossa olivat, sekä kaikki data JSON-tiedostona. Taulukon tekstikentissä ei saa olla sarkaimia eikä rivinvaihtoja.
+
+#### Scenario: Pelikertomus
+- **WHEN** peli on pelattu
+- **THEN** sen kertomuksessa on jokaisen siirron myyjän repliikki, ostajan vastaus, mittarien muutos ja moottorin tapahtumat
+
+#### Scenario: Repliikkitaulukko
+- **WHEN** myyjän repliikissä on sarkain
+- **THEN** taulukon rivillä on yhtä monta saraketta kuin otsikossa
+
+### Requirement: Vanhan ajon raportti
+Valitsimella `--raportti <json>` simulaattorin MUST rakentaa raporttikansion aiemman ajon JSON-tiedostosta kutsumatta API:a. Jos vanhasta ajosta puuttuu siirtojen kirjaus, kertomukseen tulee pelkkä keskustelu. Jos ohjeet puuttuvat, käsikirjoitukseen tulevat nykyiset ohjeet ja varoitus.
+
+#### Scenario: Vanha raportti
+- **WHEN** raportti rakennetaan JSON-tiedostosta, jossa ei ole siirtoja eikä ohjeita
+- **THEN** pelikertomuksessa on keskustelu ja käsikirjoituksessa varoitus, että ohjeet ovat nykyiset
+
+### Requirement: Myyjä hinnoittelee ostajan mukaan
+Tekoälymyyjän ohjeen MUST kieltää pyytämästä tuotteen todellista arvoa, panttia tai ostohintaa ja tarjoamasta itse hintaa, joka on ostajan tarjousta tai tuotteen todellista arvoa pienempi. Viimeisen tarjouksen myyjä hylkää vain, jos se on todellista arvoa pienempi.
+
+#### Scenario: Pantillinen tuote
+- **WHEN** tuotteen kuvauksessa on panttiarvo
+- **THEN** myyjän ohje kieltää käyttämästä panttia hinnan perusteena

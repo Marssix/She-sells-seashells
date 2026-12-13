@@ -96,6 +96,20 @@ describe("promptit", () => {
     expect(buildTurnMessage({ ...s, turnsLeft: 1 }, "x")).toContain("viimeinen vuorosi");
   });
 
+  it("vuoroviesti kertoo samat sallitut toiminnot kuin moottori, ettei ostaja lupaa estettyä", () => {
+    const s = new GameSession(persona, product, "u1", new ScriptedBuyer([])).state;
+    expect(buildTurnMessage({ ...s, interest: 50, suspicion: 69 }, "x")).toContain("Voit lähteä: ei");
+    expect(buildTurnMessage({ ...s, interest: 50, suspicion: 70 }, "x")).toContain("Voit lähteä: kyllä");
+    expect(buildTurnMessage({ ...s, interest: 10, suspicion: 10 }, "x")).toContain("Voit lähteä: kyllä");
+    // Viimeinen vuoro ilman tarjousoikeutta ei pyydä tarjousta.
+    const last = buildTurnMessage({ ...s, interest: 20, suspicion: 10, turnsLeft: 1 }, "x");
+    expect(last).toContain("etkä ole vakuuttunut");
+    expect(last).not.toContain("viimeinen tarjous");
+    const prompt = buildSystemPrompt(persona, product);
+    expect(prompt).toContain("Älä nimeä omaa hintaa");
+    expect(prompt).toContain("älä hyvästele");
+  });
+
   it("varamalli lähetetään vain sitä tukeville malleille", () => {
     expect(supportsServerFallback("claude-opus-5-5")).toBe(true);
     expect(supportsServerFallback("claude-sonnet-5-5")).toBe(true);

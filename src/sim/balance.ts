@@ -7,11 +7,51 @@ import { BuyerUnavailableError } from "../ai/buyer.js";
 import { correctSellerTurn, type Seller } from "../ai/seller.js";
 import type { Persona } from "../content/personas.js";
 import type { Product } from "../content/products.js";
-import { computeScore, scoringValue } from "../game/engine.js";
+import { computeScore, maxPrice, sanitizeSellerText, scoringValue } from "../game/engine.js";
 import { GameSession, type Buyer } from "../game/session.js";
-import type { Outcome, TranscriptLine } from "../game/types.js";
+import type { BuyerDecision, GameEvent, GameState, Outcome, TranscriptLine } from "../game/types.js";
 
 export type ResultOutcome = Outcome["type"] | "error";
+
+/** Pelin mittarit yhdellä hetkellä. */
+export interface Snapshot {
+  interest: number;
+  suspicion: number;
+  turnsLeft: number;
+  currentOffer: number | null;
+  status: GameState["status"];
+  /** Suurin hinta, jonka ostaja olisi tässä tilassa valmis maksamaan (moottorin laskema). */
+  maxPriceEur: number;
+}
+
+/** Yksi myyjän siirto ja sen seuraukset. Tästä rakennetaan tarkastettava pelikertomus. */
+export interface SimStep {
+  /** Ostajan vuoron numero siirron jälkeen. */
+  turn: number;
+  seller: {
+    action: "puhu" | "hyväksy" | "hylkää";
+    text: string;
+    /** Myyjän alkuperäinen siirto, jos peli korjasi sen (correctSellerTurn). */
+    correctedFrom?: "puhu" | "hyväksy" | "hylkää";
+  };
+  /** Ostajan (Clauden) ehdotus sellaisenaan. Puuttuu, kun myyjä hyväksyi tai hylkäsi tarjouksen. */
+  buyer?: BuyerDecision;
+  /** Moottorin tapahtumat: mitä ehdotuksesta oikeasti toteutui. */
+  events: GameEvent[];
+  after: Snapshot;
+  error?: string;
+}
+
+export function snapshot(state: GameState): Snapshot {
+  return {
+    interest: state.interest,
+    suspicion: state.suspicion,
+    turnsLeft: state.turnsLeft,
+    currentOffer: state.currentOffer,
+    status: state.status,
+    maxPriceEur: maxPrice(state),
+  };
+}
 
 export interface GameResult {
   personaId: string;
@@ -26,6 +66,10 @@ export interface GameResult {
   weaknessFound: boolean;
   maxInterest: number;
   error?: string;
+  /** Tila ennen ensimmäistä siirtoa. */
+  start?: Snapshot;
+  /** Siirrot järjestyksessä. Puuttuu vanhoista raporteista. */
+  steps?: SimStep[];
   transcript: TranscriptLine[];
 }
 
@@ -35,17 +79,43 @@ export async function simulateGame(persona: Persona, product: Product, buyer: Bu
   let maxInterest = session.state.interest;
   // Jokainen myyjän repliikki kuluttaa ostajan vuoron, joten peli päättyy viimeistään tämän jälkeen.
   const maxSteps = persona.patienceTurns + 2;
+  const start = snapshot(session.state);
+  const steps: SimStep[] = [];
   let error: string | undefined;
   try {
     for (let step = 0; step < maxSteps && session.state.status !== "ended"; step++) {
-      const turn = correctSellerTurn(await seller.nextTurn(session.state), session.state);
-      if (turn.toiminto === "hyväksy") session.accept();
-      else if (turn.toiminto === "hylkää") session.declineFinal();
-      else maxInterest = Math.max(maxInterest, (await session.handleSellerMessage(turn.puhe)).state.interest);
+      const proposed = await seller.nextTurn(session.state);
+      const turn = correctSellerTurn(proposed, session.state);
+      const record: SimStep = {
+        turn: session.state.turn,
+        seller: {
+          action: turn.toiminto,
+          text: turn.toiminto === "puhu" ? sanitizeSellerText(turn.puhe) : "",
+          ...(proposed.toiminto !== turn.toiminto ? { correctedFrom: proposed.toiminto } : {}),
+        },
+        events: [],
+        after: start,
+      };
+      steps.push(record);
+      try {
+        if (turn.toiminto === "hyväksy") record.events = session.accept();
+        else if (turn.toiminto === "hylkää") record.events = session.declineFinal();
+        else {
+          const result = await session.handleSellerMessage(turn.puhe);
+          record.buyer = result.decision;
+          record.events = result.events;
+          maxInterest = Math.max(maxInterest, result.state.interest);
+        }
+      } finally {
+        record.turn = session.state.turn;
+        record.after = snapshot(session.state);
+      }
     }
     if (session.state.status !== "ended") session.giveUp();
   } catch (err) {
     error = err instanceof BuyerUnavailableError ? err.detail : err instanceof Error ? err.message : String(err);
+    const last = steps.at(-1);
+    if (last) last.error = error;
   }
 
   const { state } = session;
@@ -62,6 +132,8 @@ export async function simulateGame(persona: Persona, product: Product, buyer: Bu
     weaknessFound: state.weaknessFound,
     maxInterest,
     ...(error ? { error } : {}),
+    start,
+    steps,
     transcript: state.transcript,
   };
 }

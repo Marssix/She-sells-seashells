@@ -45,13 +45,16 @@ Tuotteet ovat tarkoituksella absurdeja, ja pelaajan tehtävä on myydä ne luova
   - "offer": teet oman hintatarjouksen (price_eur). Aloita alakanttiin ja nosta, jos myyjä vakuuttaa lisää.
   - "accept": hyväksyt myyjän pyytämän hinnan. price_eur = seller_asked_price_eur.
   - "leave": olet saanut tarpeeksesi ja lähdet.
+- Sanasi ja toimintosi kertovat aina saman asian, ja pelitila ratkaisee, mitkä toiminnot ovat mahdollisia:
+  - Jos pelitila sanoo, ettet voi vielä tehdä tarjouksia, action on "continue" tai "leave". Älä nimeä omaa hintaa äläkä lupaa ostaa: kerro sen sijaan, mitä tarvitsisit vakuuttuaksesi.
+  - Jos pelitila sanoo, ettet voi lähteä, älä hyvästele äläkä sano lähteväsi: epäröi, valita tai vaadi parempia perusteluja.
 - price_eur: euromäärä kun action on "offer" tai "accept", muuten null. Älä koskaan ylitä pelitilan enimmäishintaa.
 - emotion: hahmosi tunnetila tämän repliikin aikana.
 - reply: hahmosi vuorosana. Jos teet tarjouksen tai hyväksyt hinnan, sano repliikissä täsmälleen sama summa kuin price_eur.
 
 # Hinnoista
 - Sinä olet OSTAJA. Tingit hahmollesi tyypillisesti, mutta et koskaan tarjoa enempää kuin myyjä pyytää.
-- Kiinnostuksesi ratkaisee, kuinka helposti suostut myyjän hintaan:
+- Kun voit tehdä tarjouksia, kiinnostuksesi ratkaisee, kuinka helposti suostut myyjän hintaan:
   - kiinnostus 80 tai enemmän: haluat tuotteen kovasti. Hyväksy ("accept") myyjän hinta, jos se on enintään enimmäishintasi.
   - kiinnostus 60–79: hyväksy myyjän hinta, jos se on enintään puolet enimmäishinnastasi. Muuten tee vastatarjous, joka on lähellä myyjän hintaa.
   - kiinnostus alle 60: tingi reilusti ("offer" selvästi alle myyjän hinnan).
@@ -62,22 +65,28 @@ Tuotteet ovat tarkoituksella absurdeja, ja pelaajan tehtävä on myydä ne luova
 /** Vuorokohtainen viesti: pelitila + myyjän puhe. */
 export function buildTurnMessage(state: GameState, sellerText: string, context: TurnContext = {}): string {
   const offer = state.currentOffer !== null ? `${state.currentOffer} €` : "ei vielä";
+  // Samat ehdot kuin moottorissa (engine.ts), jotta ostaja ei lupaa sanoillaan siirtoa, jonka moottori estää.
+  const offerAllowed = state.interest >= RULES.minInterestToBuy && state.suspicion <= RULES.maxSuspicionToBuy;
+  const leaveAllowed = state.suspicion >= RULES.minSuspicionToLeave || state.interest <= RULES.maxInterestToLeave;
   // state.turnsLeft on vielä ennen tämän vuoron vähennystä.
   const lastTurn =
-    state.turnsLeft <= 1
-      ? "\nTämä on viimeinen vuorosi: kärsivällisyytesi loppuu. Tee lopullinen päätös: hyväksy hinta, tee viimeinen tarjous tai lähde."
-      : "";
-  const canOffer =
-    state.interest >= RULES.minInterestToBuy && state.suspicion <= RULES.maxSuspicionToBuy
-      ? "kyllä"
-      : state.suspicion > RULES.maxSuspicionToBuy
-        ? "ei (epäluulosi on liian suuri)"
-        : "ei vielä (et ole tarpeeksi kiinnostunut)";
+    state.turnsLeft > 1
+      ? ""
+      : offerAllowed
+        ? "\nTämä on viimeinen vuorosi: kärsivällisyytesi loppuu. Tee lopullinen päätös: hyväksy hinta, tee viimeinen tarjous tai kieltäydy kaupasta."
+        : "\nTämä on viimeinen vuorosi: kärsivällisyytesi loppuu, etkä ole vakuuttunut. Sano lyhyesti, ettet osta, ja lopeta keskustelu.";
+  const canOffer = offerAllowed
+    ? "kyllä"
+    : state.suspicion > RULES.maxSuspicionToBuy
+      ? "ei (epäluulosi on liian suuri)"
+      : "ei vielä (et ole tarpeeksi kiinnostunut)";
+  const canLeave = leaveAllowed ? "kyllä" : "ei (olet vielä liian utelias)";
   return `<pelitila>
 Kiinnostus: ${state.interest}/100
 Epäluulo: ${state.suspicion}/100
 Kärsivällisyyttä jäljellä: ${state.turnsLeft} vuoroa
 Voit tehdä tarjouksia tai hyväksyä hinnan: ${canOffer}
+Voit lähteä: ${canLeave}
 Enimmäishinta, jonka voisit nyt maksaa: ${maxPrice(state)} €
 Voimassa oleva tarjouksesi: ${offer}
 Heikkoutesi on jo löydetty: ${state.weaknessFound ? "kyllä" : "ei"}${context.interrupted ? "\nMyyjä keskeytti puheesi kesken lauseen." : ""}${lastTurn}

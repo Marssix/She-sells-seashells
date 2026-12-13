@@ -22,3 +22,10 @@
 - [x] 4.1 Testit: prompti sisältää uuden ehdon, myyjän näkymä sisältää kärsivällisyyden
 - [x] 4.2 Simulaatio 10 pelillä per ostaja ja vertailu ensimmäiseen ajoon
 - [x] 4.3 typecheck, lint, testit ja `openspec validate --all --strict`
+
+## 5. Sanat ja moottori
+
+- [x] 5.1 Pelitila kertoo, saako ostaja lähteä; viimeinen vuoro ilman tarjousoikeutta ei pyydä tarjousta
+- [x] 5.2 Ohje kieltää nimeämästä hintaa tai hyvästelemästä, kun moottori estäisi siirron
+- [x] 5.3 Testit
+- [x] 5.4 Varmista simulaatiolla (ajo 2026-12-13 08-18: estettyjä siirtoja 2/76, ennen 8/66)

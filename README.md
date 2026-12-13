@@ -85,7 +85,7 @@ npm run balance -- --pelit 5                      # näyttää suunnitelman, ei 
 npm run balance -- --pelit 5 --aja                # pelaa (maksaa API-krediittejä)
 npm run balance -- --ostajat raimo,veeti --myyja-malli claude-haiku-5-5 --rinnakkain 4 --aja
 ```
-Raportti tallentuu kansioon `reports/` (Markdown ja JSON, jossa myös keskustelut). Kansio ei ole gitissä.
+Raportti tallentuu kansioon `reports/balance-<aika>/`: yhteenveto, jokainen peli siirto siirrolta, myyjän repliikit haettavana TSV-taulukkona ja käsikirjoitus (myyjän ja ostajien ohjeet). Kansio ei ole gitissä. Vanhan ajon JSON-tiedostosta voi rakentaa raportin ilman API-kutsuja: `npm run balance -- --raportti reports/<ajo>.json`. Prosessi, tarkastusohje ja simulaation rajoitukset: [docs/SIMULATION.md](docs/SIMULATION.md).
 
 ## Skriptit
 | Komento | Tekee |

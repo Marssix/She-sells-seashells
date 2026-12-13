@@ -135,3 +135,4 @@ sequenceDiagram
 | `game-content` | Ostajien ja tuotteiden sisältötiedostot |
 | `tester-bot` | Testibotin tekstikomennot |
 | `configuration` | Ympäristömuuttujat ja käynnistys |
+| `balance-simulator` | Tasapainosimulaatio ja sen raportti ([SIMULATION.md](SIMULATION.md)); muutos `add-balance-simulator` |

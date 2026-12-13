@@ -3,18 +3,56 @@
  *   npm run balance -- --pelit 5                    näyttää suunnitelman (ei API-kutsuja)
  *   npm run balance -- --pelit 5 --aja              pelaa 5 peliä jokaiselle ostajalle
  *   npm run balance -- --ostajat pirkko,raimo --myyja-malli claude-haiku-5-5 --rinnakkain 4 --aja
- * Raportti tallennetaan kansioon reports/ (Markdown ja JSON, jossa myös keskustelut).
+ *   npm run balance -- --raportti reports/balance-2026-12-05-05-39.json   rakentaa tarkastettavan raportin vanhasta ajosta (ei API-kutsuja)
+ * Raportti tallennetaan kansioon reports/balance-<aika>/ (ks. src/sim/report.ts ja docs/SIMULATION.md).
  * Ajo maksaa API-krediittejä.
  */
 import "dotenv/config";
 import Anthropic from "@anthropic-ai/sdk";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
 import { createClaudeBuyerFactory, CLIENT_OPTIONS } from "../ai/buyer.js";
-import { ClaudeSeller } from "../ai/seller.js";
+import { buildSystemPrompt } from "../ai/prompts.js";
+import { ClaudeSeller, SELLER_REQUEST, SELLER_SYSTEM_PROMPT } from "../ai/seller.js";
 import { loadAiConfig } from "../config.js";
 import { getPersona, personas } from "../content/personas.js";
-import { products } from "../content/products.js";
+import { getProduct, products } from "../content/products.js";
+import type { Persona } from "../content/personas.js";
 import { meteredClient, productRotation, renderMarkdown, runPool, simulateGame, summarize, type Usage } from "../sim/balance.js";
+import { buildReportFiles, type NameLookup, type ReportData, type ReportPrompts } from "../sim/report.js";
+
+const names: NameLookup = {
+  persona: (id) => getPersona(id)?.name ?? id,
+  product: (id) => getProduct(id)?.name ?? id,
+};
+
+/** Ohjeet sellaisina kuin ne ovat koodissa nyt: kunkin ostajan prompti kierron ensimmäisellä tuotteella. */
+function currentPrompts(sellerModel: string, buyers: Persona[]): ReportPrompts {
+  const example = productRotation(products, 1)[0]!;
+  return {
+    seller: SELLER_SYSTEM_PROMPT,
+    sellerRequest: { model: sellerModel, ...SELLER_REQUEST },
+    buyers: buyers.map((p) => ({ personaId: p.id, productId: example.id, prompt: buildSystemPrompt(p, example) })),
+  };
+}
+
+function writeReport(dir: string, data: ReportData): void {
+  const files = buildReportFiles(data, names, currentPrompts(data.sellerModel, personas.filter((p) => data.results.some((r) => r.personaId === p.id))));
+  for (const [path, content] of Object.entries(files)) {
+    mkdirSync(dirname(join(dir, path)), { recursive: true });
+    writeFileSync(join(dir, path), content);
+  }
+  console.log(`📁 Raportti: ${dir}/README.md (${Object.keys(files).length} tiedostoa)`);
+}
+
+// Vanhan ajon raportti uudelleen: ei API-kutsuja.
+const rerender = option("raportti");
+if (rerender) {
+  const data = JSON.parse(readFileSync(rerender, "utf8")) as ReportData;
+  const dir = basename(rerender) === "tulokset.json" ? dirname(rerender) : rerender.replace(/\.json$/, "");
+  writeReport(dir, data);
+  process.exit(0);
+}
 
 function option(name: string): string | undefined {
   const i = process.argv.indexOf(`--${name}`);
@@ -73,12 +111,19 @@ const started = Date.now();
 const results = await runPool(tasks, concurrency);
 const summary = summarize(results);
 const date = new Date().toISOString().replace(/:\d\d\.\d+Z$/, "").replace("T", " ");
-const markdown = renderMarkdown(summary, { date, buyerModel: aiConfig.ANTHROPIC_MODEL, sellerModel, gamesPerPersona: games, usage });
+const data: ReportData = {
+  date,
+  buyerModel: aiConfig.ANTHROPIC_MODEL,
+  sellerModel,
+  gamesPerPersona: games,
+  summary,
+  usage,
+  results,
+  prompts: currentPrompts(sellerModel, selected),
+};
+const dir = `reports/balance-${date.replace(/[ :]/g, "-")}`;
+writeReport(dir, data);
 
-mkdirSync("reports", { recursive: true });
-const file = `reports/balance-${date.replace(/[ :]/g, "-")}`;
-writeFileSync(`${file}.md`, markdown);
-writeFileSync(`${file}.json`, JSON.stringify({ date, buyerModel: aiConfig.ANTHROPIC_MODEL, sellerModel, summary, usage, results }, null, 2));
-
-console.log(`\n${markdown}`);
-console.log(`⏱️  ${Math.round((Date.now() - started) / 1000)} s · raportti: ${file}.md ja .json`);
+console.log(`
+${renderMarkdown(summary, { date, buyerModel: data.buyerModel, sellerModel, gamesPerPersona: games, usage })}`);
+console.log(`⏱️  ${Math.round((Date.now() - started) / 1000)} s`);

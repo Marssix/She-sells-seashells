@@ -18,6 +18,7 @@ Ensimmäinen tasapainosimulaatio (`reports/balance-2026-12-05-05-12.md`, 25 peli
 - Kolmas kierros (simulaatio `reports/balance-2026-12-05-05-24.md`): Jarmo ei ostanut kertaakaan, koska simulaation myyjä pyysi heti epäuskottavan hinnan ja sanoi itseään vastaan. Nikon heikkous löytyi yhä aina, koska sen aihe kattoi kaiken kiireestä vähyyteen.
   - Simulaation myyjä rakentaa ensin kiinnostusta, nimeää hinnan vasta kiinnostuneelle ostajalle, pysyy totuudessa eikä sano itseään vastaan.
   - Nikon heikkouden aihe kapeni: vain muut ihmiset, jotka haluavat tuotteen tai ovat jo ostaneet sellaisen.
+- Neljäs kierros (siirtokirjaus, ajot `reports/balance-2026-12-13-06-59` ja `-07-04`): ostaja hyvästeli tai nimesi tarjouksen, vaikka moottori esti sen. Pelitila kertoo nyt myös, saako ostaja lähteä, ja ohje kieltää lupaamasta estettyä siirtoa.
 - Simulaation myyjä tinkii paremmin ja näkee ostajan jäljellä olevan kärsivällisyyden, kuten pelaajakin tilakortista (muutos `add-balance-simulator`-ehdotukseen).
 
 ## Capabilities
@@ -25,7 +26,7 @@ Ensimmäinen tasapainosimulaatio (`reports/balance-2026-12-05-05-12.md`, 25 peli
 ### New Capabilities
 
 ### Modified Capabilities
-- `buyer-ai`: heikkouden tunnistuksen ehto tiukkenee
+- `buyer-ai`: heikkouden tunnistuksen ehto tiukkenee, ja ostajan sanat vastaavat moottorin sallimia toimintoja
 
 ## Impact
 

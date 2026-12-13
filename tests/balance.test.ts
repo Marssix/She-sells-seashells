@@ -1,7 +1,7 @@
 /** Speksin balance-simulator skenaariot (openspec/changes/add-balance-simulator). */
 import { describe, expect, it } from "vitest";
 import { BuyerUnavailableError } from "../src/ai/buyer.js";
-import { correctSellerTurn, sellerView, type Seller, type SellerTurn } from "../src/ai/seller.js";
+import { correctSellerTurn, SELLER_SYSTEM_PROMPT, sellerView, type Seller, type SellerTurn } from "../src/ai/seller.js";
 import { personas, type Persona } from "../src/content/personas.js";
 import { products, type Product } from "../src/content/products.js";
 import { createGame } from "../src/game/engine.js";
@@ -86,6 +86,7 @@ describe("myyjän näkymä", () => {
     const view = sellerView(createGame(personas[0]!, products[0]!, "sim"));
     expect(view).toContain(personas[0]!.weaknessHint);
     expect(view).toContain(products[0]!.name);
+    expect(view).toContain(`Tuotteen todellinen arvo: ${products[0]!.trueValueEur.toLocaleString("fi-FI")} €`);
     expect(view).not.toContain(personas[0]!.weakness);
     expect(view).not.toContain(personas[0]!.background);
     expect(view).not.toMatch(/Kiinnostus|Epäluulo/);
@@ -166,6 +167,13 @@ describe("runPool", () => {
     });
     expect(await runPool(tasks, 2)).toEqual([0, 1, 2, 3]);
     expect(peak).toBe(2);
+  });
+});
+
+describe("myyjän hinnoittelu", () => {
+  it("ohje kieltää todellisen arvon ja pantin hinnan perusteena", () => {
+    expect(SELLER_SYSTEM_PROMPT).toMatch(/Älä koskaan pyydä tuotteen todellista arvoa, panttia/);
+    expect(SELLER_SYSTEM_PROMPT).toMatch(/Hylkää vain, jos tarjous on tuotteen todellista arvoa pienempi/);
   });
 });
 
