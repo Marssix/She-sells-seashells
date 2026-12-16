@@ -32,3 +32,9 @@
 - [x] 5.2 Myyjä näkee tuotteen todellisen arvon, kuten pelaaja tilakortista
 - [x] 5.3 Varmista simulaatiolla (ajo 2026-12-13 07-04: pullo 1,6–25 €, ennen 0,07–0,14 €)
 
+## 6. Keskustelun kehityksen kaaviot (issue #3)
+
+- [x] 6.1 `src/sim/chart.ts`: pelikohtainen SVG (mittarit ja rajat, tapahtumat, hinnat, estetyt tarjoukset) ja yhteenveto ostajittain
+- [x] 6.2 Kaaviot raporttiin (`pelit/<peli>.svg`, `kiinnostus.svg`) ja kuvat pelikertomukseen ja README:hen
+- [x] 6.3 Vanhat ajot ilman siirtokirjausta: ei kaaviota
+- [x] 6.4 Testit ja `docs/SIMULATION.md`

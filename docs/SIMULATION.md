@@ -66,6 +66,10 @@ Jokainen ajo tallentuu kansioon `reports/balance-<aika>/`. Kansio ei ole gitiss�
 | `myyjan-repliikit.tsv` | Jokainen myyjän siirto omalla rivillään, ostajan vastaus ja vaikutus | Haku ja suodatus |
 | `kasikirjoitus.md` | Myyjän järjestelmäprompti ja asetukset, siirtojen korjaussäännöt ja jokaisen ostajan järjestelmäprompti | Mitä mallit oikeasti saivat |
 | `tulokset.json` | Kaikki data | Omat analyysit, `--raportti` |
+| `kiinnostus.svg` | Kaikkien pelien kiinnostuskäyrät ostajittain, myyty / ei kauppaa -merkit | Missä ostajissa keskustelu nousee ostorajalle |
+| `pelit/<peli>.svg` | Yhden pelin kehitys: kiinnostus ja epäluulo moottorin rajoineen (40, 70, 80, 100), tapahtumat (heikkous, tarjous, estetty, viimeinen tarjous, loppu) ja hinnat (enimmäishinta, todellinen arvo, ostajan tarjous, myyjän pyynnöt, estetyt tarjoukset) | Missä vuorossa keskustelu kääntyi ja miksi |
+
+Kaaviot piirtää `src/sim/chart.ts` siirtokirjauksesta, joten ne syntyvät myös vanhoista ajoista (`--raportti`). Ajoista ennen siirtokirjausta ei tule kaavioita. Pelikertomus ja README näyttävät kaaviot kuvina, ja ne aukeavat myös selaimessa.
 
 ### Pelikertomus
 

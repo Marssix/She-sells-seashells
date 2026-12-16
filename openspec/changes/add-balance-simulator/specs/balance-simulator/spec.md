@@ -84,6 +84,17 @@ Raporttikansiossa MUST olla yhteenveto ja pelien hakemisto, jokaisesta pelistä 
 - **WHEN** myyjän repliikissä on sarkain
 - **THEN** taulukon rivillä on yhtä monta saraketta kuin otsikossa
 
+### Requirement: Keskustelun kehityksen kaaviot
+Raporttikansiossa MUST olla jokaisesta siirtokirjatusta pelistä kaavio, jossa näkyvät kiinnostus ja epäluulo siirroittain moottorin rajoineen, tapahtumat sekä hinnat, ja yhteenvetokaavio kiinnostuksesta ostajittain. Peleistä ilman siirtokirjausta MUST NOT tulla kaaviota eikä linkkiä siihen.
+
+#### Scenario: Siirtokirjattu peli
+- **WHEN** raportti rakennetaan pelistä, jossa on siirtokirjaus
+- **THEN** pelin kertomus näyttää kaavion ja README yhteenvetokaavion
+
+#### Scenario: Vanha ajo
+- **WHEN** raportti rakennetaan ajosta ilman siirtokirjausta
+- **THEN** kaavioita ei tule eikä raportti viittaa niihin
+
 ### Requirement: Vanhan ajon raportti
 Valitsimella `--raportti <json>` simulaattorin MUST rakentaa raporttikansion aiemman ajon JSON-tiedostosta kutsumatta API:a. Jos vanhasta ajosta puuttuu siirtojen kirjaus, kertomukseen tulee pelkkä keskustelu. Jos ohjeet puuttuvat, käsikirjoitukseen tulevat nykyiset ohjeet ja varoitus.
 

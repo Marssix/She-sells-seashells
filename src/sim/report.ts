@@ -7,8 +7,10 @@
  *   myyjan-repliikit.tsv  jokainen myyjän repliikki ja sen vaikutus omalla rivillään (grep, Excel)
  *   kasikirjoitus.md      myyjän järjestelmäprompti, pyynnön asetukset, siirtojen korjaus ja ostajien järjestelmäpromptit
  *   tulokset.json         kaikki data koneluettavana; tästä raportin voi rakentaa uudelleen (--raportti)
+ *   kiinnostus.svg        kiinnostuskäyrät ostajittain; pelit/<peli>.svg yhden pelin kehitys (src/sim/chart.ts)
  */
 import type { BuyerAction, Emotion, GameEvent } from "../game/types.js";
+import { gameChart, summaryChart } from "./chart.js";
 import { renderMarkdown, type GameResult, type ResultOutcome, type SimStep, type Snapshot, type Summary, type Usage } from "./balance.js";
 
 export interface ReportPrompts {
@@ -150,9 +152,17 @@ export function renderGame(id: string, r: GameResult, names: NameLookup): string
     ...(r.start ? [`| Alkutila | kiinnostus ${r.start.interest} · epäluulo ${r.start.suspicion} · enimmäishinta ${eur(r.start.maxPriceEur)} · kärsivällisyys ${r.start.turnsLeft} vuoroa |`] : []),
     ...(r.error ? [`| Virhe | ${r.error} |`] : []),
     "",
-    "## Keskustelu",
-    "",
   ];
+  if (r.start && r.steps?.length)
+    out.push(
+      "## Kehitys",
+      "",
+      `![Kiinnostus, epäluulo, tapahtumat ja hinnat siirroittain](${id}.svg)`,
+      "",
+      "*Ylempi kaavio: mittarit ja moottorin rajat. Keskellä: tapahtumat. Alempi: ostajan enimmäishinta, voimassa oleva tarjous ja myyjän pyytämät hinnat.*",
+      "",
+    );
+  out.push("## Keskustelu", "");
 
   if (!r.steps) {
     out.push("*Tämä raportti on tehty ennen vuorokohtaista kirjausta, joten mukana on vain keskustelu.*", "");
@@ -313,7 +323,16 @@ export function renderIndex(data: ReportData, ids: string[], names: NameLookup):
     "",
   ];
   if (data.results.some((r) => r.steps))
-    out.push(`Myyjän siirtoja korjattiin ${corrections} kertaa. Moottori esti tai rajasi ostajan ehdotuksen ${blocked} kertaa.`, "");
+    out.push(
+      `Myyjän siirtoja korjattiin ${corrections} kertaa. Moottori esti tai rajasi ostajan ehdotuksen ${blocked} kertaa.`,
+      "",
+      "## Keskustelujen kehitys",
+      "",
+      "![Kiinnostus siirroittain ostajittain](kiinnostus.svg)",
+      "",
+      "Pelikohtaiset kaaviot ovat pelikertomusten alussa.",
+      "",
+    );
   out.push("## Pelit", "");
   for (const s of data.summary.perPersona) {
     out.push(`### ${names.persona(s.personaId)}`, "", "| Peli | Tuote | Lopputulos | Hinta | Pisteet | Vuorot | Heikkous |", "|---|---|---|---|---|---|---|");
@@ -337,6 +356,12 @@ export function buildReportFiles(data: ReportData, names: NameLookup, currentPro
     "myyjan-repliikit.tsv": renderSellerLines(data.results, ids, names),
     "tulokset.json": `${JSON.stringify(data, null, 2)}\n`,
   };
-  data.results.forEach((r, i) => (files[`pelit/${ids[i]}.md`] = renderGame(ids[i]!, r, names)));
+  data.results.forEach((r, i) => {
+    files[`pelit/${ids[i]}.md`] = renderGame(ids[i]!, r, names);
+    const chart = gameChart(r);
+    if (chart) files[`pelit/${ids[i]}.svg`] = chart;
+  });
+  const summary = summaryChart(data.results, names.persona);
+  if (summary) files["kiinnostus.svg"] = summary;
   return files;
 }

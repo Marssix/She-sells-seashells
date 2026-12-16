@@ -6,6 +6,7 @@ import { products, type Product } from "../src/content/products.js";
 import type { Buyer } from "../src/game/session.js";
 import type { BuyerDecision } from "../src/game/types.js";
 import { simulateGame, summarize, type GameResult } from "../src/sim/balance.js";
+import { gameChart, summaryChart } from "../src/sim/chart.js";
 import { buildReportFiles, gameIds, renderGame, renderSellerLines, type NameLookup, type ReportData, type ReportPrompts } from "../src/sim/report.js";
 
 const persona: Persona = { ...personas[0]!, id: "testi", name: "Testi", budgetEur: 200, patienceTurns: 3, startInterest: 50, startSuspicion: 10 };
@@ -88,6 +89,28 @@ describe("raportti", () => {
     ...(withPrompts ? { prompts } : {}),
   });
 
+  it("pelin kaavio piirtää mittarit, moottorin rajat, tapahtumat ja myyntihinnan", async () => {
+    const svg = gameChart(await playedGame())!;
+    expect(svg).toMatch(/^<svg [^>]*viewBox="0 0 720 \d+"/);
+    expect(svg).toContain("40: ostaa voi");
+    expect(svg).toContain("70: lähteä voi");
+    expect(svg).toContain("todellinen arvo 2 €");
+    expect(svg).toContain("30 €"); // myyntihinta
+    expect(svg.match(/<polyline /g)!.length).toBeGreaterThanOrEqual(3); // kiinnostus, epäluulo, enimmäishinta
+    expect(svg).toContain(`fill="#EF9F27"`); // heikkouden tähti
+    expect(svg).not.toMatch(/NaN|undefined|Infinity/);
+  });
+
+  it("yhteenvetokaavio piirtää yhden paneelin per ostaja ja ohittaa pelit ilman kirjausta", async () => {
+    const g = await playedGame();
+    const svg = summaryChart([g, { ...g, personaId: "toinen" }, { ...g, personaId: "vanha", steps: undefined }], names.persona)!;
+    expect(svg).toContain(">Testi<");
+    expect(svg).toContain(">toinen<");
+    expect(svg).not.toContain(">vanha<");
+    expect(svg).not.toMatch(/NaN|undefined|Infinity/);
+    expect(summaryChart([{ ...g, steps: undefined }], names.persona)).toBeNull();
+  });
+
   it("pelien tunnisteet numeroidaan ostajittain", () => {
     const r = (personaId: string) => ({ personaId, productId: "tuote" }) as GameResult;
     expect(gameIds([r("a"), r("b"), r("a")])).toEqual(["a-01-tuote", "b-01-tuote", "a-02-tuote"]);
@@ -119,8 +142,18 @@ describe("raportti", () => {
 
   it("raporttikansiossa on hakemisto, käsikirjoitus, repliikit, data ja pelit", async () => {
     const files = buildReportFiles(data([await playedGame()]), names, prompts);
-    expect(Object.keys(files).sort()).toEqual(["README.md", "kasikirjoitus.md", "myyjan-repliikit.tsv", "pelit/testi-01-tuote.md", "tulokset.json"]);
+    expect(Object.keys(files).sort()).toEqual([
+      "README.md",
+      "kasikirjoitus.md",
+      "kiinnostus.svg",
+      "myyjan-repliikit.tsv",
+      "pelit/testi-01-tuote.md",
+      "pelit/testi-01-tuote.svg",
+      "tulokset.json",
+    ]);
     expect(files["README.md"]).toContain("[testi-01-tuote](pelit/testi-01-tuote.md)");
+    expect(files["README.md"]).toContain("![Kiinnostus siirroittain ostajittain](kiinnostus.svg)");
+    expect(files["pelit/testi-01-tuote.md"]).toContain("](testi-01-tuote.svg)");
     expect(files["kasikirjoitus.md"]).toContain("MYYJÄN OHJE");
     expect(files["kasikirjoitus.md"]).toContain("OSTAJAN OHJE");
     expect(JSON.parse(files["tulokset.json"]!).results[0].steps).toHaveLength(4);
@@ -145,6 +178,10 @@ describe("raportti", () => {
     };
     const files = buildReportFiles(data([old], false), names, prompts);
     expect(files["pelit/testi-01-tuote.md"]).toContain("**Myyjä:** Osta.");
+    // Ilman siirtokirjausta ei kaavioita eikä linkkejä niihin.
+    expect(Object.keys(files).filter((f) => f.endsWith(".svg"))).toEqual([]);
+    expect(files["pelit/testi-01-tuote.md"]).not.toContain(".svg");
+    expect(files["README.md"]).not.toContain("kiinnostus.svg");
     expect(files["kasikirjoitus.md"]).toContain("ohjeet sellaisina kuin ne ovat koodissa **nyt**");
     expect(files["myyjan-repliikit.tsv"]).toContain("Osta.");
   });
