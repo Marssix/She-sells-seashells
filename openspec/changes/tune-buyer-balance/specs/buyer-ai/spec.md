@@ -23,3 +23,11 @@ Järjestelmäpromptin MUST ohjeistaa ostajaa merkitsemään heikkouden osutuksi 
 #### Scenario: Viimeinen vuoro ilman tarjousoikeutta
 - **WHEN** on viimeinen vuoro eikä ostaja saa tehdä tarjouksia
 - **THEN** viesti pyytää ostajaa kieltäytymään kaupasta eikä pyydä viimeistä tarjousta
+
+### Requirement: Repliikki ilman tageja
+Ostajan repliikistä MUST poistaa XML-tyyliset tagit (esim. `</reply>`) ennen kuin se näytetään, luetaan ääneen tai tallennetaan historiaan. Jos repliikki jää tyhjäksi, ostaja MUST sanoa hämmentyneen oletusrepliikin.
+
+#### Scenario: Tagi repliikin lopussa
+- **WHEN** malli palauttaa repliikin "Ostan.</reply>"
+- **THEN** pelaaja näkee ja kuulee "Ostan."
+

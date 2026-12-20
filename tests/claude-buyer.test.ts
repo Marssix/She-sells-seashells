@@ -1,7 +1,7 @@
 /** Speksin openspec/specs/buyer-ai skenaariot: kieltäytyminen, historia ja varamalli (Claude korvattu valeella). */
 import type Anthropic from "@anthropic-ai/sdk";
 import { describe, expect, it } from "vitest";
-import { BuyerUnavailableError, ClaudeBuyer } from "../src/ai/buyer.js";
+import { BuyerUnavailableError, ClaudeBuyer, cleanReply } from "../src/ai/buyer.js";
 import type { AiConfig } from "../src/config.js";
 import { personas } from "../src/content/personas.js";
 import { products } from "../src/content/products.js";
@@ -45,6 +45,18 @@ function fakeClient(replies: Reply[]) {
 }
 
 const config = (model = "claude-opus-5-5"): AiConfig => ({ ANTHROPIC_MODEL: model, ANTHROPIC_EFFORT: "low" });
+
+describe("ostajan repliikin siivous", () => {
+  it("poistaa mallin jättämät tagit ja tyhjästä tulee hämmentynyt repliikki", async () => {
+    expect(cleanReply("Kahden vuoron päästä lähden.</reply>")).toBe("Kahden vuoron päästä lähden.");
+    expect(cleanReply("<reply> Hei </reply>")).toBe("Hei");
+    expect(cleanReply("Kolme < neljä, ei tagi.")).toBe("Kolme < neljä, ei tagi.");
+    const { client } = fakeClient([{ stop_reason: "end_turn", parsed_output: { ...ok, reply: "Ostan.</reply>" } }, { stop_reason: "end_turn", parsed_output: { ...ok, reply: "</reply>" } }]);
+    const buyer = new ClaudeBuyer(client, config(), persona, product);
+    expect((await buyer.respond(state, "Hei!")).reply).toBe("Ostan.");
+    expect((await buyer.respond(state, "No?")).reply).toMatch(/En ihan pysynyt kärryillä/);
+  });
+});
 
 describe("ClaudeBuyer", () => {
   it("onnistunut vuoro lisätään historiaan ja myyjän puhe kulkee tagien sisällä", async () => {

@@ -29,3 +29,13 @@
 - [x] 5.2 Ohje kieltää nimeämästä hintaa tai hyvästelemästä, kun moottori estäisi siirron
 - [x] 5.3 Testit
 - [x] 5.4 Varmista simulaatiolla (ajo 2026-12-13 08-18: estettyjä siirtoja 2/76, ennen 8/66)
+
+## 6. Jarmo ja Niko
+
+- [x] 6.1 Niko: budjetti 250 €, lähtökiinnostus 35, epäsuorempi vihje
+- [x] 6.2 Jarmo: lähtökiinnostus 35, lähtöepäluulo 45, selvempi vihje
+- [x] 6.3 Varmista simulaatiolla (ajo 2026-12-20 19-24): Niko 10/10, 404 → 279 p, kohdallaan. Jarmo 3/10, 65 → 92 p, yhä liian vaikea
+- [x] 6.5 Jarmo: tausta arvostaa suoria ja rehellisiä vastauksia
+- [x] 6.6 Varmista Jarmo simulaatiolla (ajo 19-30): 1/10, ei auttanut
+- [x] 6.7 Jarmo: alkuperäinen vihje takaisin, pehmeämpi puhetapa, uusi mittaus (ajo 19-34): 5/10, 136 p, tavoitteessa
+- [ ] 6.4 Bot uudelleen käyntiin (`npm run bot:restart`), jotta uudet arvot ovat pelissä

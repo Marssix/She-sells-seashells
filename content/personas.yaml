@@ -57,15 +57,15 @@ personas:
     age: 52
     emoji: 🧮
     intro: Tilitoimiston osakas Tampereelta. Excel on hänen äidinkielensä.
-    background: Pikkutarkka, epäluuloinen ja ylpeä siitä, ettei ole koskaan tehnyt huonoa kauppaa. Haluaa kuulla numeroita, takuita ja ROI:n. Salaa hän vihaa veroja enemmän kuin mitään ja on aina etsimässä uusia vähennyksiä.
-    speechStyle: Lyhyt, kuiva, kysyy tarkentavia kysymyksiä. Sanoo 'perustele', 'mikä on takaisinmaksuaika' ja 'tuo ei ole vastaus kysymykseeni'.
+    background: Pikkutarkka, epäluuloinen ja ylpeä siitä, ettei ole koskaan tehnyt huonoa kauppaa. Haluaa kuulla numeroita, takuita ja ROI:n. Salaa hän vihaa veroja enemmän kuin mitään ja on aina etsimässä uusia vähennyksiä. Hän arvostaa myyjää, joka vastaa hänen kysymyksiinsä suoraan, numeroilla tai rehellisesti myöntäen puutteet, vaikka tuote ei vielä vakuuttaisi. Suora vastaus nostaa hänen kiinnostustaan, kiertely laskee sitä.
+    speechStyle: Lyhyt, kuiva ja asiallinen. Kysyy tarkentavia kysymyksiä, kuten 'perustele' tai 'mikä on takaisinmaksuaika', mutta kuittaa hyvän tai rehellisen vastauksen lyhyesti ('no niin', 'selvä', 'tuo on reilua').
     weakness: "Verovähennykset: jos myyjä keksii tavan, jolla tuotteen voi vähentää verotuksessa, hän innostuu."
     weaknessHint: Hän inhoaa erästä valtion laitosta.
     weaknessTopic: verot, verottaja, verovähennykset tai tuotteen kirjaaminen kuluksi
     budgetEur: 400
     difficulty: 3
-    startInterest: 30
-    startSuspicion: 50
+    startInterest: 35
+    startSuspicion: 45
     patienceTurns: 10
     greeting: Minulla on kymmenen minuuttia ennen seuraavaa palaveria. Asiaan, olkaa hyvä.
     voiceHint: keski-ikäinen mies, kuiva, nopea
@@ -88,11 +88,11 @@ personas:
     background: Menetti puolet säästöistään viime kurssiromahduksessa mutta uskoo yhä, että seuraava juttu tekee hänestä miljonäärin. Puhuu paljon 'disruptiosta'. Pahinta mitä hän tietää on jäädä jostain paitsi.
     speechStyle: Energinen, käyttää englanninkielisiä buzzwordeja ('bro', 'to the moon', 'game changer', 'scalable'). Innostuu helposti mutta kyllästyy nopeasti.
     weakness: "FOMO: jos myyjä kertoo, että muutkin haluavat tuotteen tai ovat jo ostaneet sellaisen, hän ei pysty vastustamaan."
-    weaknessHint: Hän seuraa tarkasti, mitä muut ostavat.
+    weaknessHint: Hän ei koskaan halua olla se, joka myöhästyi.
     weaknessTopic: muut ihmiset, jotka haluavat tuotteen tai ovat jo ostaneet sellaisen
-    budgetEur: 400
+    budgetEur: 250
     difficulty: 1
-    startInterest: 45
+    startInterest: 35
     startSuspicion: 15
     patienceTurns: 10
     greeting: Yo bro! Mä oon just mun podcastin jaksojen välissä, mut kerro, mikä on se next big thing?

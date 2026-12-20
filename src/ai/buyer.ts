@@ -99,11 +99,22 @@ export class ClaudeBuyer implements Buyer {
       return CONFUSED;
     }
 
-    const decision = response.parsed_output;
+    const parsed = response.parsed_output;
+    // Malli jättää joskus repliikkiin tagin, kuten "</reply>" (simulaatiossa noin 1 % vastauksista).
+    // Se näkyisi ketjussa ja luettaisiin ääneen, joten se poistetaan.
+    const decision = { ...parsed, reply: cleanReply(parsed.reply) || CONFUSED.reply };
     // Historiaan tallennetaan ostajan vastaus tekstinä (JSON), jotta malli näkee aiemmat päätöksensä.
     this.history.push(userMessage, { role: "assistant", content: JSON.stringify(decision) });
     return decision;
   }
+}
+
+/** Poistaa ostajan repliikistä XML-tyyliset tagit (esim. "</reply>", "<pelitila>") ja ylimääräiset välilyönnit. */
+export function cleanReply(reply: string): string {
+  return reply
+    .replace(/<\/?[a-zA-Z_][\w-]*\s*\/?>/g, " ")
+    .replace(/\s{2,}/g, " ")
+    .trim();
 }
 
 /** Muuntaa API-virheen pelaajalle ymmärrettäväksi viestiksi. Tarkimmasta yleisimpään. */

@@ -170,6 +170,9 @@ Kaikki ajot: 10 peliä per ostaja (ensimmäinen 5), ostaja ja myyjä `claude-hai
 | 12-13 08-18 | Ostajan sanat vastaavat moottoria: pelitila kertoo, saako lähteä; ohje kieltää estetyn tarjouksen ja hyvästelyn | 70 % | 40 % | 138 | Estettyjä ostajan siirtoja 8/66 → 2/76. Ei estettyjä hyvästelyjä kesken pelin |
 | 12-20 17-38 | Ei muutoksia (4 peliä per ostaja, uudet tuotteet kasetti ja kuulokkeet) | 75 % | 50 % | 135 | Estettyjä 2/127. Myyty hinta mediaanina 7 % ostajan enimmäishinnasta. Analyysi ja ehdotukset: [ANALYYSI-2026-12-20.md](ANALYYSI-2026-12-20.md) |
 | 12-20 19-17 | Myyjä hinnoittelee ostajan mukaan, repliikki enintään 160 merkkiä (10 peliä per ostaja, 10 tuotetta) | 80 % | 62 % | 220 | Samoilla 4 tuotteella pisteet 135 → 169 ja myyty hinta 7 % → 16 % ostajan enimmäishinnasta. Niko 404 p, Jarmo 65 p. [ANALYYSI-2026-12-20.md](ANALYYSI-2026-12-20.md#mittaus-ehdotukset-24-ajo-2026-12-20-19-17) |
+| 12-20 19-24 | Niko: budjetti 250 €, kiinnostus 35, epäsuorempi vihje. Jarmo: kiinnostus 35, epäluulo 45, selvempi vihje (vain Jarmo ja Niko, 10 peliä) | 65 % | 40 % | 185 | Niko 404 → 279 p (kohdallaan). Jarmo 3/10, 92 p: kiinnostus laskee joka vuorolla. [Analyysi](ANALYYSI-2026-12-20.md#jarmo-ja-niko-ajo-2026-12-20-19-24) |
+| 12-20 19-30 | Jarmo: tausta arvostaa suoria vastauksia (vain Jarmo, 10 peliä) | 10 % | 30 % | 25 | Ei auttanut: kiinnostus laski 64/80 vuorolla. Todennäköinen syy uusi vihje. [Analyysi](ANALYYSI-2026-12-20.md#jarmo-kolmas-mittaus-ajo-2026-12-20-19-30) |
+| 12-20 19-34 | Jarmo: vanha vihje takaisin, pehmeämpi puhetapa (vain Jarmo, 10 peliä) | 50 % | 50 % | 136 | Jarmo tavoitteessa (50–70 %). Vihje epäsuoraksi, vakiolauseet neutraaleiksi. [Analyysi](ANALYYSI-2026-12-20.md#jarmo-neljäs-mittaus-ajo-2026-12-20-19-34) |
 
 Ajon 05-24 opetus: kun jonkin ostajan tulos romahtaa, lue pelit ennen kuin muutat ostajaa. Vika voi olla myyjässä.
 
