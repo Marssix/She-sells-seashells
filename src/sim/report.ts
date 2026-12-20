@@ -10,6 +10,7 @@
  *   kiinnostus.svg        kiinnostuskäyrät ostajittain; pelit/<peli>.svg yhden pelin kehitys (src/sim/chart.ts)
  */
 import type { BuyerAction, Emotion, GameEvent } from "../game/types.js";
+import { SELLER_MAX_CHARS } from "../ai/seller.js";
 import { gameChart, summaryChart } from "./chart.js";
 import { renderMarkdown, type GameResult, type ResultOutcome, type SimStep, type Snapshot, type Summary, type Usage } from "./balance.js";
 
@@ -25,6 +26,9 @@ export interface ReportData {
   buyerModel: string;
   sellerModel: string;
   gamesPerPersona?: number;
+  /** Tuotekierron siemen ja tuotteet järjestyksessä. Puuttuvat raporteista ennen valintaa --siemen. */
+  seed?: number;
+  products?: string[];
   summary: { perPersona: Summary[]; total: Summary };
   usage: Usage;
   results: GameResult[];
@@ -103,7 +107,9 @@ function meter(label: string, before: number, after: number, proposed?: number):
 
 function stepLines(step: SimStep, n: number, before: Snapshot, buyerName: string): string[] {
   const out: string[] = [`### Siirto ${n}`, ""];
-  const corrected = step.seller.correctedFrom ? ` *(korjattu: myyjä halusi siirron "${step.seller.correctedFrom}")*` : "";
+  const corrected =
+    (step.seller.correctedFrom ? ` *(korjattu: myyjä halusi siirron "${step.seller.correctedFrom}")*` : "") +
+    (step.seller.shortenedFrom ? ` *(lyhennetty ${step.seller.shortenedFrom} → ${step.seller.text.length} merkkiin)*` : "");
   if (step.seller.action === "hyväksy") out.push(`**Myyjä hyväksyy tarjouksen ${before.currentOffer === null ? "" : eur(before.currentOffer)}.**${corrected}`);
   else if (step.seller.action === "hylkää") out.push(`**Myyjä hylkää viimeisen tarjouksen.**${corrected}`);
   else out.push(`**Myyjä:** ${step.seller.text}${corrected}`);
@@ -261,6 +267,7 @@ const CORRECTIONS = [
   "| Peli käynnissä | hylkää | puhu (tyhjä puhe → \"Mietitään vielä.\") |",
   "| Ei tarjousta | hyväksy | puhu (tyhjä puhe → \"Mitä tarjoat?\") |",
   "| Peli käynnissä | puhu tyhjällä tekstillä | puhu \"No mitäs tykkäät?\" |",
+  `| Peli käynnissä | puhe yli ${SELLER_MAX_CHARS} merkkiä | puhe lyhennetään viimeiseen kokonaiseen lauseeseen (merkitty "lyhennetty") |`,
 ];
 
 export function renderScript(data: ReportData, names: NameLookup, currentPrompts: ReportPrompts): string {
@@ -310,10 +317,12 @@ export function renderIndex(data: ReportData, ids: string[], names: NameLookup):
   const gamesPerPersona = data.gamesPerPersona ?? Math.max(1, Math.round(data.results.length / Math.max(1, data.summary.perPersona.length)));
   const summary = renderMarkdown(data.summary, { date: data.date, buyerModel: data.buyerModel, sellerModel: data.sellerModel, gamesPerPersona, usage: data.usage });
   const corrections = data.results.reduce((n, r) => n + (r.steps?.filter((s) => s.seller.correctedFrom).length ?? 0), 0);
+  const shortened = data.results.reduce((n, r) => n + (r.steps?.filter((s) => s.seller.shortenedFrom).length ?? 0), 0);
   const blocked = data.results.reduce((n, r) => n + (r.steps?.reduce((m, s) => m + s.events.filter((e) => e.type === "action_blocked" || e.type === "offer_capped").length, 0) ?? 0), 0);
   const out = [
     summary.trimEnd(),
     "",
+    ...(data.products ? [`Tuotteet (siemen ${data.seed ?? 1}): ${data.products.map((id) => names.product(id)).join(", ")}`, ""] : []),
     "## Tiedostot",
     "",
     "- [kasikirjoitus.md](kasikirjoitus.md): myyjän ja ostajien ohjeet ja siirtojen korjaussäännöt",
@@ -324,7 +333,7 @@ export function renderIndex(data: ReportData, ids: string[], names: NameLookup):
   ];
   if (data.results.some((r) => r.steps))
     out.push(
-      `Myyjän siirtoja korjattiin ${corrections} kertaa. Moottori esti tai rajasi ostajan ehdotuksen ${blocked} kertaa.`,
+      `Myyjän siirtoja korjattiin ${corrections} kertaa ja repliikkejä lyhennettiin ${shortened} kertaa. Moottori esti tai rajasi ostajan ehdotuksen ${blocked} kertaa.`,
       "",
       "## Keskustelujen kehitys",
       "",

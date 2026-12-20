@@ -1,7 +1,7 @@
 /** Speksin balance-simulator skenaariot (openspec/changes/add-balance-simulator). */
 import { describe, expect, it } from "vitest";
 import { BuyerUnavailableError } from "../src/ai/buyer.js";
-import { correctSellerTurn, SELLER_SYSTEM_PROMPT, sellerView, type Seller, type SellerTurn } from "../src/ai/seller.js";
+import { correctSellerTurn, SELLER_MAX_CHARS, SELLER_SYSTEM_PROMPT, sellerView, shortenSpeech, type Seller, type SellerTurn } from "../src/ai/seller.js";
 import { personas, type Persona } from "../src/content/personas.js";
 import { products, type Product } from "../src/content/products.js";
 import { createGame } from "../src/game/engine.js";
@@ -101,6 +101,11 @@ describe("tuotekierto", () => {
     expect(long[0]).toBe(long[2]);
     expect(long[1]).toBe(long[3]);
   });
+  it("eri siemen antaa eri tuotteet, sama siemen samat", () => {
+    const ids = (seed: number) => productRotation(products, 6, seed).map((p) => p.id).join();
+    expect(ids(7)).toBe(ids(7));
+    expect(ids(7)).not.toBe(ids(1));
+  });
 });
 
 describe("yhteenveto", () => {
@@ -174,6 +179,33 @@ describe("myyjän hinnoittelu", () => {
   it("ohje kieltää todellisen arvon ja pantin hinnan perusteena", () => {
     expect(SELLER_SYSTEM_PROMPT).toMatch(/Älä koskaan pyydä tuotteen todellista arvoa, panttia/);
     expect(SELLER_SYSTEM_PROMPT).toMatch(/Hylkää vain, jos tarjous on tuotteen todellista arvoa pienempi/);
+  });
+  it("ohje hinnoittelee ostajan mukaan eikä laske, jos ostaja suostuu helposti", () => {
+    expect(SELLER_SYSTEM_PROMPT).toMatch(/Ne ratkaisevat hinnan, eivät tuotteen arvo/);
+    expect(SELLER_SYSTEM_PROMPT).toMatch(/hintasi on liian matala: älä laske/);
+    expect(SELLER_SYSTEM_PROMPT).toMatch(/enintään noin kolmanneksen/);
+  });
+});
+
+describe("myyjän repliikin pituus", () => {
+  const long = "Tämä on ensimmäinen lause, joka kertoo tuotteesta paljon. Toinen lause jatkaa samaa ajatusta vielä pidemmälle ja pidemmälle. Kolmas lause on jo liikaa, koska raja tulee vastaan tässä kohdassa.";
+  it("lyhentää viimeiseen kokonaiseen lauseeseen rajan sisällä", () => {
+    const short = shortenSpeech(long);
+    expect(short.length).toBeLessThanOrEqual(SELLER_MAX_CHARS);
+    expect(short).toBe("Tämä on ensimmäinen lause, joka kertoo tuotteesta paljon. Toinen lause jatkaa samaa ajatusta vielä pidemmälle ja pidemmälle.");
+  });
+  it("katkaisee sanan rajalta, jos lausetta ei mahdu, ja jättää lyhyen puheen ennalleen", () => {
+    const words = "sana ".repeat(60).trim();
+    const short = shortenSpeech(words);
+    expect(short.length).toBeLessThanOrEqual(SELLER_MAX_CHARS);
+    expect(short).toMatch(/sana\.$/);
+    expect(shortenSpeech("  Moi!  ")).toBe("Moi!");
+  });
+  it("siirron korjaus lyhentää puheen ja simulaattori kirjaa alkuperäisen pituuden", async () => {
+    expect(correctSellerTurn({ toiminto: "puhu", puhe: long }, { status: "active", currentOffer: null }).puhe.length).toBeLessThanOrEqual(SELLER_MAX_CHARS);
+    const r = await simulateGame(persona, product, scriptedBuyer([decision()]), scriptedSeller([{ toiminto: "puhu", puhe: long }]));
+    expect(r.steps![0]!.seller.shortenedFrom).toBe(long.length);
+    expect(r.steps![0]!.seller.text.length).toBeLessThanOrEqual(SELLER_MAX_CHARS);
   });
 });
 

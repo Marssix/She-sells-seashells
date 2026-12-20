@@ -3,6 +3,8 @@
  *   npm run balance -- --pelit 5                    näyttää suunnitelman (ei API-kutsuja)
  *   npm run balance -- --pelit 5 --aja              pelaa 5 peliä jokaiselle ostajalle
  *   npm run balance -- --ostajat pirkko,raimo --myyja-malli claude-haiku-5-5 --rinnakkain 4 --aja
+ *   npm run balance -- --pelit 10 --siemen 7 --aja  eri tuotteet (oletussiemen 1 = sama tuotejärjestys joka ajossa)
+ *   npm run balance -- --tuotteet kivi,salasana --pelit 4 --aja   vain nämä tuotteet, kierrätettynä
  *   npm run balance -- --raportti reports/balance-2026-12-05-05-39.json   rakentaa tarkastettavan raportin vanhasta ajosta (ei API-kutsuja)
  * Raportti tallennetaan kansioon reports/balance-<aika>/ (ks. src/sim/report.ts ja docs/SIMULATION.md).
  * Ajo maksaa API-krediittejä.
@@ -64,6 +66,17 @@ const games = Number(option("pelit") ?? 5);
 const concurrency = Number(option("rinnakkain") ?? 3);
 const sellerModel = option("myyja-malli") ?? aiConfig.ANTHROPIC_MODEL;
 const run = process.argv.includes("--aja");
+const seed = Number(option("siemen") ?? 1);
+const productIds = option("tuotteet")?.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+const unknownProducts = productIds?.filter((id) => !getProduct(id)) ?? [];
+if (!Number.isInteger(seed) || seed < 0 || unknownProducts.length) {
+  console.error(
+    unknownProducts.length
+      ? `Tuntematon tuote: ${unknownProducts.join(", ")}. Vaihtoehdot: ${products.map((p) => p.id).join(", ")}`
+      : "--siemen pitää olla ei-negatiivinen kokonaisluku.",
+  );
+  process.exit(1);
+}
 
 const ids = option("ostajat")?.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
 const unknown = ids?.filter((id) => !getPersona(id)) ?? [];
@@ -76,14 +89,14 @@ if (!Number.isInteger(games) || games < 1 || !Number.isInteger(concurrency) || c
   process.exit(1);
 }
 const selected = ids ? ids.map((id) => getPersona(id)!) : personas;
-const rotation = productRotation(products, games);
+const rotation = productRotation(productIds ? productIds.map((id) => getProduct(id)!) : products, games, seed);
 
 // Jokainen myyjän repliikki = myyjän ja ostajan kutsu. Lisäksi viimeinen päätös.
 const maxCalls = selected.reduce((sum, p) => sum + games * (p.patienceTurns * 2 + 2), 0);
 console.log(`🧮 Tasapainosimulaatio: ${selected.length} ostajaa × ${games} peliä = ${selected.length * games} peliä`);
 console.log(`   Ostajat: ${selected.map((p) => p.id).join(", ")}`);
 console.log(`   Ostajan malli: ${aiConfig.ANTHROPIC_MODEL} (effort ${aiConfig.ANTHROPIC_EFFORT}) · myyjän malli: ${sellerModel}`);
-console.log(`   Tuotteet: ${rotation.map((p) => p.id).join(", ")}`);
+console.log(`   Tuotteet (siemen ${seed}${productIds ? `, rajattu ${productIds.length} tuotteeseen` : ""}): ${rotation.map((p) => p.id).join(", ")}`);
 console.log(`   API-kutsuja enintään ${maxCalls}, ${concurrency} peliä rinnakkain.`);
 if (!run) {
   console.log("\nTämä oli kuiva ajo: API:a ei kutsuttu. Lisää --aja, niin pelit pelataan (maksaa API-krediittejä).");
@@ -116,6 +129,8 @@ const data: ReportData = {
   buyerModel: aiConfig.ANTHROPIC_MODEL,
   sellerModel,
   gamesPerPersona: games,
+  seed,
+  products: rotation.map((p) => p.id),
   summary,
   usage,
   results,

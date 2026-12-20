@@ -38,3 +38,11 @@
 - [x] 6.2 Kaaviot raporttiin (`pelit/<peli>.svg`, `kiinnostus.svg`) ja kuvat pelikertomukseen ja README:hen
 - [x] 6.3 Vanhat ajot ilman siirtokirjausta: ei kaaviota
 - [x] 6.4 Testit ja `docs/SIMULATION.md`
+
+## 7. Simulaation laatu (docs/ANALYYSI-2026-12-20.md, ehdotukset 2–4)
+
+- [x] 7.1 Myyjä hinnoittelee ostajan varallisuuden ja kiinnostuksen mukaan, ei laske hintaa helposti suostuvalle
+- [x] 7.2 Repliikin raja 160 merkkiä: ohje, `shortenSpeech`, kirjaus raporttiin
+- [x] 7.3 `--siemen` ja `--tuotteet`, siemen ja tuotteet raporttiin
+- [x] 7.4 Testit ja dokumentaatio
+- [x] 7.5 Mittaa vaikutus ajolla (2026-12-20 19-17: samoilla tuotteilla pisteet 135 → 169, myyty hinta 7 % → 16 % enimmäishinnasta, repliikki 230 → 129 merkkiä)

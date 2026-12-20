@@ -19,8 +19,12 @@ npm run balance -- --raportti reports/balance-2026-12-05-05-39.json   # vanha aj
 | `--ostajat` | kaikki | Pilkuilla erotetut ostajien tunnisteet |
 | `--myyja-malli` | `ANTHROPIC_MODEL` | Myyjän malli. Ostaja käyttää aina botin asetuksia. |
 | `--rinnakkain` | 3 | Montako peliä pelataan yhtä aikaa |
+| `--siemen` | 1 | Tuotekierron siemen. Sama siemen = samat tuotteet samassa järjestyksessä (vertailtavuus), eri siemen = eri tuotteet (kattavuus). |
+| `--tuotteet` | kaikki | Pilkuilla erotetut tuotteiden tunnisteet, joista kierto arvotaan |
 | `--aja` | ei | Ilman tätä mitään ei pelata eikä API:a kutsuta |
 | `--raportti <json>` | | Rakentaa raporttikansion aiemman ajon JSON-tiedostosta |
+
+Simulaation myyjän repliikki lyhennetään 160 merkkiin viimeiseen kokonaiseen lauseeseen (`shortenSpeech`, `src/ai/seller.ts`), koska oikea pelaaja puhuu lyhyesti. Lyhennetyt repliikit on merkitty pelikertomukseen, ja README kertoo niiden määrän.
 
 Kustannus Haikulla on noin 0,15–0,20 $ per 50 peliä, eli noin 600 API-kutsua.
 
@@ -164,6 +168,8 @@ Kaikki ajot: 10 peliä per ostaja (ensimmäinen 5), ostaja ja myyjä `claude-hai
 | 12-13 06-59 | Ei muutoksia (2 peliä per ostaja, uuden raportin kokeilu) | 70 % | 50 % | 50 | Liian pieni otos tasapainoon, mutta siirtokirjaus paljasti kaksi ongelmaa (alla) |
 | 12-13 07-04 | Myyjän hinnoittelu: ei todellista arvoa eikä panttia hinnan perusteena, myyjä näkee todellisen arvon | 80 % | 70 % | 177 | Pullo myytiin 1,6–25 €:lla (ennen 0,07–0,14 €). Ylihinnan mediaani 0,8× → 9,2× |
 | 12-13 08-18 | Ostajan sanat vastaavat moottoria: pelitila kertoo, saako lähteä; ohje kieltää estetyn tarjouksen ja hyvästelyn | 70 % | 40 % | 138 | Estettyjä ostajan siirtoja 8/66 → 2/76. Ei estettyjä hyvästelyjä kesken pelin |
+| 12-20 17-38 | Ei muutoksia (4 peliä per ostaja, uudet tuotteet kasetti ja kuulokkeet) | 75 % | 50 % | 135 | Estettyjä 2/127. Myyty hinta mediaanina 7 % ostajan enimmäishinnasta. Analyysi ja ehdotukset: [ANALYYSI-2026-12-20.md](ANALYYSI-2026-12-20.md) |
+| 12-20 19-17 | Myyjä hinnoittelee ostajan mukaan, repliikki enintään 160 merkkiä (10 peliä per ostaja, 10 tuotetta) | 80 % | 62 % | 220 | Samoilla 4 tuotteella pisteet 135 → 169 ja myyty hinta 7 % → 16 % ostajan enimmäishinnasta. Niko 404 p, Jarmo 65 p. [ANALYYSI-2026-12-20.md](ANALYYSI-2026-12-20.md#mittaus-ehdotukset-24-ajo-2026-12-20-19-17) |
 
 Ajon 05-24 opetus: kun jonkin ostajan tulos romahtaa, lue pelit ennen kuin muutat ostajaa. Vika voi olla myyjässä.
 

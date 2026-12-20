@@ -84,6 +84,20 @@ Raporttikansiossa MUST olla yhteenveto ja pelien hakemisto, jokaisesta pelistä 
 - **WHEN** myyjän repliikissä on sarkain
 - **THEN** taulukon rivillä on yhtä monta saraketta kuin otsikossa
 
+### Requirement: Myyjän repliikin pituus
+Simulaattorin MUST lyhentää yli 160 merkin myyjän repliikki viimeiseen kokonaiseen lauseeseen rajan sisällä, tai sanan rajalta, jos lausetta ei mahdu, ja kirjata lyhennys ja alkuperäinen pituus raporttiin.
+
+#### Scenario: Pitkä repliikki
+- **WHEN** myyjän repliikki on 190 merkkiä ja siinä on lauseen loppu ennen 160:tä merkkiä
+- **THEN** ostaja saa repliikin siihen lauseeseen asti, ja pelikertomuksessa lukee "lyhennetty 190 → n merkkiin"
+
+### Requirement: Tuotekierron valinta
+Valitsimella `--siemen N` simulaattorin MUST arpoa tuotekierron siemenellä N (oletus 1), ja valitsimella `--tuotteet` vain annetuista tuotteista. Tuntematon tuote MUST lopettaa ajon ennen API-kutsuja. Siemen ja tuotteet MUST tallentua raporttiin.
+
+#### Scenario: Eri siemen
+- **WHEN** ajetaan siemenillä 1 ja 7
+- **THEN** tuotteet ovat eri, ja sama siemen antaa aina samat tuotteet
+
 ### Requirement: Keskustelun kehityksen kaaviot
 Raporttikansiossa MUST olla jokaisesta siirtokirjatusta pelistä kaavio, jossa näkyvät kiinnostus ja epäluulo siirroittain moottorin rajoineen, tapahtumat sekä hinnat, ja yhteenvetokaavio kiinnostuksesta ostajittain. Peleistä ilman siirtokirjausta MUST NOT tulla kaaviota eikä linkkiä siihen.
 
@@ -104,6 +118,8 @@ Valitsimella `--raportti <json>` simulaattorin MUST rakentaa raporttikansion aie
 
 ### Requirement: Myyjä hinnoittelee ostajan mukaan
 Tekoälymyyjän ohjeen MUST kieltää pyytämästä tuotteen todellista arvoa, panttia tai ostohintaa ja tarjoamasta itse hintaa, joka on ostajan tarjousta tai tuotteen todellista arvoa pienempi. Viimeisen tarjouksen myyjä hylkää vain, jos se on todellista arvoa pienempi.
+
+Ohjeen MUST myös käskeä arvioimaan hinta ostajan varallisuuden ja kiinnostuksen mukaan eikä tuotteen arvosta, ja olemaan laskematta hintaa, jos ostaja suostuu helposti.
 
 #### Scenario: Pantillinen tuote
 - **WHEN** tuotteen kuvauksessa on panttiarvo
