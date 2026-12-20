@@ -157,6 +157,8 @@ Lisäksi myyjän ja ostajien ohjeet tallentuvat ajon mukana, joten myöhemmin ti
 
 ## Ajohistoria
 
+Yhteenveto havaintojen perusteella tehdyistä muutoksista ja niiden vaikutuksesta: [MUUTOKSET-SIMULAATIOISTA-2026-12-20.md](MUUTOKSET-SIMULAATIOISTA-2026-12-20.md).
+
 Kaikki ajot: 10 peliä per ostaja (ensimmäinen 5), ostaja ja myyjä `claude-haiku-5-5`. Muutokset: [openspec/changes/tune-buyer-balance](../openspec/changes/tune-buyer-balance/proposal.md).
 
 | Ajo | Muutos ennen ajoa | Myyty | Heikkous | Pisteet | Huomio |
