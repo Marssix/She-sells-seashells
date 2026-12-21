@@ -12,6 +12,38 @@ Puu käyttää vain tietoja, jotka pelaajakin näkee: tilakortin mittarit, kärs
 
 Koodi: `src/content/playbook.ts` (lukeminen ja tarkistus) ja `src/ai/playbook-seller.ts` (päättely ja myyjä).
 
+## Oletuspuu
+
+Tavoite on, että tuote myydään aina: myymätön peli antaa 0 pistettä. Puu käydään ylhäältä alas joka vuorolla.
+
+```mermaid
+flowchart TD
+    A([Myyjän vuoro]) --> B{Kärsivällisyys loppui<br/>ja tarjous odottaa?}
+    B -- kyllä --> ACC1[Hyväksy<br/><i>Viimeinen tarjous</i>]
+    B -- ei --> C{Ostajalla on<br/>tarjous?}
+    C -- kyllä --> ACC2[Hyväksy heti<br/><i>Tarjous pöydällä</i>]
+    C -- ei --> D{Kiinnostus ≥ 40 ja<br/>epäluulo < 80?}
+    D -- kyllä --> CLOSE[Pyydä 0,5 × maksukyky<br/>ja ehdota kauppaa<br/><i>Sulje kauppa</i>]
+    D -- ei --> E{Epäluulo ≥ 70?}
+    E -- kyllä --> HON[Myönnä puute nauraen,<br/>ei painostusta<br/><i>Epäluulo korkea</i>]
+    E -- ei --> F{Kiinnostus < 40?}
+    F -- kyllä --> HINT[Vihjeen aihe, ei hintaa<br/><i>Kiinnostus matala</i>]
+    F -- ei --> BUILD[Hyöty-kulma<br/><i>Rakenna kiinnostusta</i>]
+
+    CLOSE --> CAP[/Katto: hinta ≤ 1,0 × maksukyky/]
+    HON --> FREE([Vapaa myyjä kirjoittaa repliikin vinkkien kanssa])
+    HINT --> FREE
+    BUILD --> FREE
+    CAP --> FREE
+
+    classDef accept fill:#d4f4dd,stroke:#2e7d32
+    classDef talk fill:#e3ecfa,stroke:#3b5bdb
+    class ACC1,ACC2 accept
+    class CLOSE,HON,HINT,BUILD talk
+```
+
+Vihreät solmut tehdään ilman kielimallia. Siniset ovat vinkkejä vapaalle myyjälle. Raimolla sääntö "Epäluulo korkea" ohitetaan, koska hänen epäluulonsa on alusta asti 65 (`_ostajat.yaml`).
+
 ## Tiedoston osat
 
 | Osa | Mitä se on |

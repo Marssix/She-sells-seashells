@@ -179,6 +179,7 @@ Kaikki ajot: 10 peliä per ostaja (ensimmäinen 5), ostaja ja myyjä `claude-hai
 | 12-21 07-34 | Myyntipuu ensimmäinen versio (`--myyntipuu`, 10 peliä per ostaja) | 58 % | 20 % | 131 | Huonompi kuin vapaa myyjä: heikkous osui 15/389 vuorolla (ennen 87/335), koska puu toisti vihjeen sanat. Hinnat liian kovat tarjouksiin. Puu korjattu, ks. [MUUTOKSET](MUUTOKSET-SIMULAATIOISTA-2026-12-20.md#9-myyntipuu) |
 | 12-21 07-44 | Myyntipuu versio 2: heikkous ennen tinkimistä, tulkitseva ohje, `vastatarjous` | 50 % | 24 % | 111 | Vielä huonompi. Heikkous 14/366 vuorolla. Täysi puuohjaus vie mallilta tilannetajun, ks. [MUUTOKSET](MUUTOKSET-SIMULAATIOISTA-2026-12-20.md#9-myyntipuu) |
 | 12-21 10-00 | Myyntipuu versio 3, hybridi: puu päättää hyväksynnän ja hinnan katon, vapaa myyjä puhuu | 76 % | 44 % | 199 | Samalla tasolla kuin vapaa myyjä (82 % / 209 p). Jarmo 191 p ja Niko 326 p paranivat, Pirkko ja Raimo heikkenivät. [MUUTOKSET](MUUTOKSET-SIMULAATIOISTA-2026-12-20.md#9-myyntipuu) |
+| 12-21 11-06 | Myyntipuu versio 4, myy aina: jokainen tarjous hyväksytään, kauppa suljetaan 0,5 × maksukyvyllä kun kiinnostus on 40 | 80 % | 26 % | 177 | Myynti ennallaan, vuoroja 5,1 (ennen 7,4), hinnat matalammat. Menetetyissä peleissä kiinnostus ei noussut 40:een. [Kaaviot](MUUTOKSET-SIMULAATIOISTA-2026-12-20.md#9-myyntipuu) |
 
 Ajon 05-24 opetus: kun jonkin ostajan tulos romahtaa, lue pelit ennen kuin muutat ostajaa. Vika voi olla myyjässä.
 

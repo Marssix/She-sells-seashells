@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 320" width="680" height="320" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<rect width="680" height="320" fill="#ffffff"/>
+<text x="16" y="26" font-size="16" font-weight="600" fill="#191919">Pisteet per peli ostajittain</text>
+<rect x="16" y="40" width="12" height="12" rx="3" fill="#b4b4b4"/><text x="34" y="50" font-size="12" fill="#191919">Vapaa myyjä</text>
+<rect x="133" y="40" width="12" height="12" rx="3" fill="#00b894"/><text x="151" y="50" font-size="12" fill="#191919">Hybridi</text>
+<rect x="222" y="40" width="12" height="12" rx="3" fill="#257de0"/><text x="240" y="50" font-size="12" fill="#191919">Myy aina</text>
+<text x="16" y="70" font-size="11" fill="#666666">Vapaa myyjä: Pirkko, Veeti, Raimo ajo 12-20 19-17; Niko 19-24; Jarmo 19-34 (nykyiset ostaja-arvot)</text>
+<line x1="48" x2="664" y1="280.0" y2="280.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="42" y="284.0" font-size="11" text-anchor="end" fill="#666666">0</text>
+<line x1="48" x2="664" y1="231.0" y2="231.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="42" y="235.0" font-size="11" text-anchor="end" fill="#666666">100</text>
+<line x1="48" x2="664" y1="182.0" y2="182.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="42" y="186.0" font-size="11" text-anchor="end" fill="#666666">200</text>
+<line x1="48" x2="664" y1="133.0" y2="133.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="42" y="137.0" font-size="11" text-anchor="end" fill="#666666">300</text>
+<line x1="48" x2="664" y1="84.0" y2="84.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="42" y="88.0" font-size="11" text-anchor="end" fill="#666666">400</text>
+<path d="M61.0,280 v-85.4 a4,4 0 0 1 4,-4 h23.1 a4,4 0 0 1 4,4 v85.4 z" fill="#b4b4b4"><title>Pirkko · Vapaa myyjä: 182</title></path>
+<path d="M94.1,280 v-56.7 a4,4 0 0 1 4,-4 h23.1 a4,4 0 0 1 4,4 v56.7 z" fill="#00b894"><title>Pirkko · Hybridi: 124</title></path>
+<path d="M127.1,280 v-89.9 a4,4 0 0 1 4,-4 h23.1 a4,4 0 0 1 4,4 v89.9 z" fill="#257de0"><title>Pirkko · Myy aina: 192</title></path>
+<text x="142.7" y="181.1" font-size="11" font-weight="600" text-anchor="middle" fill="#191919">192</text>
+<text x="109.6" y="300" font-size="13" text-anchor="middle" fill="#191919">Pirkko</text>
+<path d="M184.2,280 v-62.8 a4,4 0 0 1 4,-4 h23.1 a4,4 0 0 1 4,4 v62.8 z" fill="#b4b4b4"><title>Jarmo · Vapaa myyjä: 136</title></path>
+<path d="M217.3,280 v-89.4 a4,4 0 0 1 4,-4 h23.1 a4,4 0 0 1 4,4 v89.4 z" fill="#00b894"><title>Jarmo · Hybridi: 191</title></path>
+<path d="M250.3,280 v-78.1 a4,4 0 0 1 4,-4 h23.1 a4,4 0 0 1 4,4 v78.1 z" fill="#257de0"><title>Jarmo · Myy aina: 168</title></path>
+<text x="265.9" y="192.9" font-size="11" font-weight="600" text-anchor="middle" fill="#191919">168</text>
+<text x="232.8" y="300" font-size="13" text-anchor="middle" fill="#191919">Jarmo</text>
+<path d="M307.4,280 v-132.5 a4,4 0 0 1 4,-4 h23.1 a4,4 0 0 1 4,4 v132.5 z" fill="#b4b4b4"><title>Niko · Vapaa myyjä: 278</title></path>
+<path d="M340.5,280 v-155.8 a4,4 0 0 1 4,-4 h23.1 a4,4 0 0 1 4,4 v155.8 z" fill="#00b894"><title>Niko · Hybridi: 326</title></path>
+<path d="M373.5,280 v-90.2 a4,4 0 0 1 4,-4 h23.1 a4,4 0 0 1 4,4 v90.2 z" fill="#257de0"><title>Niko · Myy aina: 192</title></path>
+<text x="389.1" y="180.8" font-size="11" font-weight="600" text-anchor="middle" fill="#191919">192</text>
+<text x="356.0" y="300" font-size="13" text-anchor="middle" fill="#191919">Niko</text>
+<path d="M430.6,280 v-77.4 a4,4 0 0 1 4,-4 h23.1 a4,4 0 0 1 4,4 v77.4 z" fill="#b4b4b4"><title>Veeti · Vapaa myyjä: 166</title></path>
+<path d="M463.7,280 v-78.3 a4,4 0 0 1 4,-4 h23.1 a4,4 0 0 1 4,4 v78.3 z" fill="#00b894"><title>Veeti · Hybridi: 168</title></path>
+<path d="M496.7,280 v-64.8 a4,4 0 0 1 4,-4 h23.1 a4,4 0 0 1 4,4 v64.8 z" fill="#257de0"><title>Veeti · Myy aina: 140</title></path>
+<text x="512.3" y="206.2" font-size="11" font-weight="600" text-anchor="middle" fill="#191919">140</text>
+<text x="479.2" y="300" font-size="13" text-anchor="middle" fill="#191919">Veeti</text>
+<path d="M553.8,280 v-133.4 a4,4 0 0 1 4,-4 h23.1 a4,4 0 0 1 4,4 v133.4 z" fill="#b4b4b4"><title>Raimo · Vapaa myyjä: 280</title></path>
+<path d="M586.9,280 v-88.0 a4,4 0 0 1 4,-4 h23.1 a4,4 0 0 1 4,4 v88.0 z" fill="#00b894"><title>Raimo · Hybridi: 188</title></path>
+<path d="M619.9,280 v-89.9 a4,4 0 0 1 4,-4 h23.1 a4,4 0 0 1 4,4 v89.9 z" fill="#257de0"><title>Raimo · Myy aina: 192</title></path>
+<text x="635.5" y="181.1" font-size="11" font-weight="600" text-anchor="middle" fill="#191919">192</text>
+<text x="602.4" y="300" font-size="13" text-anchor="middle" fill="#191919">Raimo</text>
+<line x1="48" x2="664" y1="280" y2="280" stroke="#bdbdbd" stroke-width="1"/>
+</svg>

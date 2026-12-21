@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" width="640" height="300" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<rect width="640" height="300" fill="#ffffff"/>
+<text x="16" y="26" font-size="16" font-weight="600" fill="#191919">Myydyt pelit myyjäversioittain</text>
+<text x="16" y="44" font-size="12" fill="#666666">10 peliä per ostaja, 50 peliä per versio, samat tuotteet</text>
+<text x="110" y="77.0" font-size="13" text-anchor="end" fill="#191919">Vapaa myyjä</text>
+<path d="M120,56.0 h365.0 a4,4 0 0 1 4,4 v26.0 a4,4 0 0 1 -4,4 h-365.0 z" fill="#8c8c8c"/>
+<text x="495.0" y="77.0" font-size="13" font-weight="600" fill="#191919">82 %</text>
+<text x="110" y="121.0" font-size="13" text-anchor="end" fill="#191919">Puu v1</text>
+<path d="M120,100.0 h257.0 a4,4 0 0 1 4,4 v26.0 a4,4 0 0 1 -4,4 h-257.0 z" fill="#b4b4b4"/>
+<text x="387.0" y="121.0" font-size="13" font-weight="600" fill="#191919">58 %</text>
+<text x="110" y="165.0" font-size="13" text-anchor="end" fill="#191919">Puu v2</text>
+<path d="M120,144.0 h221.0 a4,4 0 0 1 4,4 v26.0 a4,4 0 0 1 -4,4 h-221.0 z" fill="#b4b4b4"/>
+<text x="351.0" y="165.0" font-size="13" font-weight="600" fill="#191919">50 %</text>
+<text x="110" y="209.0" font-size="13" text-anchor="end" fill="#191919">Hybridi</text>
+<path d="M120,188.0 h338.0 a4,4 0 0 1 4,4 v26.0 a4,4 0 0 1 -4,4 h-338.0 z" fill="#b4b4b4"/>
+<text x="468.0" y="209.0" font-size="13" font-weight="600" fill="#191919">76 %</text>
+<text x="110" y="253.0" font-size="13" text-anchor="end" fill="#191919">Myy aina</text>
+<path d="M120,232.0 h356.0 a4,4 0 0 1 4,4 v26.0 a4,4 0 0 1 -4,4 h-356.0 z" fill="#257de0"/>
+<text x="486.0" y="253.0" font-size="13" font-weight="600" fill="#191919">80 %</text>
+</svg>

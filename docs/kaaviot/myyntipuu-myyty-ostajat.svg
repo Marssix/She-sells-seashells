@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 320" width="680" height="320" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<rect width="680" height="320" fill="#ffffff"/>
+<text x="16" y="26" font-size="16" font-weight="600" fill="#191919">Myydyt pelit ostajittain</text>
+<rect x="16" y="40" width="12" height="12" rx="3" fill="#b4b4b4"/><text x="34" y="50" font-size="12" fill="#191919">Vapaa myyjä</text>
+<rect x="133" y="40" width="12" height="12" rx="3" fill="#00b894"/><text x="151" y="50" font-size="12" fill="#191919">Hybridi</text>
+<rect x="222" y="40" width="12" height="12" rx="3" fill="#257de0"/><text x="240" y="50" font-size="12" fill="#191919">Myy aina</text>
+<text x="16" y="70" font-size="11" fill="#666666">Vapaa myyjä: Pirkko, Veeti, Raimo ajo 12-20 19-17; Niko 19-24; Jarmo 19-34 (nykyiset ostaja-arvot)</text>
+<line x1="48" x2="664" y1="280.0" y2="280.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="42" y="284.0" font-size="11" text-anchor="end" fill="#666666">0 %</text>
+<line x1="48" x2="664" y1="231.0" y2="231.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="42" y="235.0" font-size="11" text-anchor="end" fill="#666666">25 %</text>
+<line x1="48" x2="664" y1="182.0" y2="182.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="42" y="186.0" font-size="11" text-anchor="end" fill="#666666">50 %</text>
+<line x1="48" x2="664" y1="133.0" y2="133.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="42" y="137.0" font-size="11" text-anchor="end" fill="#666666">75 %</text>
+<line x1="48" x2="664" y1="84.0" y2="84.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="42" y="88.0" font-size="11" text-anchor="end" fill="#666666">100 %</text>
+<path d="M61.0,280 v-192.0 a4,4 0 0 1 4,-4 h23.1 a4,4 0 0 1 4,4 v192.0 z" fill="#b4b4b4"><title>Pirkko · Vapaa myyjä: 100 %</title></path>
+<path d="M94.1,280 v-152.8 a4,4 0 0 1 4,-4 h23.1 a4,4 0 0 1 4,4 v152.8 z" fill="#00b894"><title>Pirkko · Hybridi: 80 %</title></path>
+<path d="M127.1,280 v-172.4 a4,4 0 0 1 4,-4 h23.1 a4,4 0 0 1 4,4 v172.4 z" fill="#257de0"><title>Pirkko · Myy aina: 90 %</title></path>
+<text x="142.7" y="98.6" font-size="11" font-weight="600" text-anchor="middle" fill="#191919">90 %</text>
+<text x="109.6" y="300" font-size="13" text-anchor="middle" fill="#191919">Pirkko</text>
+<path d="M184.2,280 v-94.0 a4,4 0 0 1 4,-4 h23.1 a4,4 0 0 1 4,4 v94.0 z" fill="#b4b4b4"><title>Jarmo · Vapaa myyjä: 50 %</title></path>
+<path d="M217.3,280 v-94.0 a4,4 0 0 1 4,-4 h23.1 a4,4 0 0 1 4,4 v94.0 z" fill="#00b894"><title>Jarmo · Hybridi: 50 %</title></path>
+<path d="M250.3,280 v-133.2 a4,4 0 0 1 4,-4 h23.1 a4,4 0 0 1 4,4 v133.2 z" fill="#257de0"><title>Jarmo · Myy aina: 70 %</title></path>
+<text x="265.9" y="137.8" font-size="11" font-weight="600" text-anchor="middle" fill="#191919">70 %</text>
+<text x="232.8" y="300" font-size="13" text-anchor="middle" fill="#191919">Jarmo</text>
+<path d="M307.4,280 v-192.0 a4,4 0 0 1 4,-4 h23.1 a4,4 0 0 1 4,4 v192.0 z" fill="#b4b4b4"><title>Niko · Vapaa myyjä: 100 %</title></path>
+<path d="M340.5,280 v-192.0 a4,4 0 0 1 4,-4 h23.1 a4,4 0 0 1 4,4 v192.0 z" fill="#00b894"><title>Niko · Hybridi: 100 %</title></path>
+<path d="M373.5,280 v-172.4 a4,4 0 0 1 4,-4 h23.1 a4,4 0 0 1 4,4 v172.4 z" fill="#257de0"><title>Niko · Myy aina: 90 %</title></path>
+<text x="389.1" y="98.6" font-size="11" font-weight="600" text-anchor="middle" fill="#191919">90 %</text>
+<text x="356.0" y="300" font-size="13" text-anchor="middle" fill="#191919">Niko</text>
+<path d="M430.6,280 v-133.2 a4,4 0 0 1 4,-4 h23.1 a4,4 0 0 1 4,4 v133.2 z" fill="#b4b4b4"><title>Veeti · Vapaa myyjä: 70 %</title></path>
+<path d="M463.7,280 v-152.8 a4,4 0 0 1 4,-4 h23.1 a4,4 0 0 1 4,4 v152.8 z" fill="#00b894"><title>Veeti · Hybridi: 80 %</title></path>
+<path d="M496.7,280 v-152.8 a4,4 0 0 1 4,-4 h23.1 a4,4 0 0 1 4,4 v152.8 z" fill="#257de0"><title>Veeti · Myy aina: 80 %</title></path>
+<text x="512.3" y="118.2" font-size="11" font-weight="600" text-anchor="middle" fill="#191919">80 %</text>
+<text x="479.2" y="300" font-size="13" text-anchor="middle" fill="#191919">Veeti</text>
+<path d="M553.8,280 v-172.4 a4,4 0 0 1 4,-4 h23.1 a4,4 0 0 1 4,4 v172.4 z" fill="#b4b4b4"><title>Raimo · Vapaa myyjä: 90 %</title></path>
+<path d="M586.9,280 v-133.2 a4,4 0 0 1 4,-4 h23.1 a4,4 0 0 1 4,4 v133.2 z" fill="#00b894"><title>Raimo · Hybridi: 70 %</title></path>
+<path d="M619.9,280 v-133.2 a4,4 0 0 1 4,-4 h23.1 a4,4 0 0 1 4,4 v133.2 z" fill="#257de0"><title>Raimo · Myy aina: 70 %</title></path>
+<text x="635.5" y="137.8" font-size="11" font-weight="600" text-anchor="middle" fill="#191919">70 %</text>
+<text x="602.4" y="300" font-size="13" text-anchor="middle" fill="#191919">Raimo</text>
+<line x1="48" x2="664" y1="280" y2="280" stroke="#bdbdbd" stroke-width="1"/>
+</svg>

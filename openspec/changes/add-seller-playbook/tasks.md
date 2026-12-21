@@ -27,3 +27,5 @@
 - [x] 4.6 Mittaa versio 2 (ajo 2026-12-21 07-44): 50 % / 111 p, huonompi kuin vapaa myyjä (80 % / 220 p)
 - [x] 4.7 Hybridi: puu päättää hyväksynnän, hylkäyksen ja hinnan katon, vapaa myyjä puhuu vinkkien kanssa
 - [x] 4.8 Mittaa hybridi (ajo 2026-12-21 10-00): 76 % / 199 p, samalla tasolla kuin vapaa myyjä
+- [x] 4.9 Versio 4, myy aina (ajo 2026-12-21 11-06): 80 % / 177 p, 5,1 vuoroa. Kaaviot `docs/kaaviot/myyntipuu-*.svg`
+- [ ] 4.10 Nosta kiinnostus 40:een peleissä, joissa se jää alle (puheen ongelma, ei puun)

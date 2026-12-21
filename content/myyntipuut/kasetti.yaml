@@ -1,6 +1,9 @@
 # Myyntipuu: C-kasetti 'Kesähitit 1997'
 # Itse äänitetty radiosta. Juontajan puhetta kappaleiden päällä. Todellinen arvo 1 €, absurdius 1/3.
 #
+# Tavoite: tuote myydään aina. Myymätön peli antaa 0 pistettä, joten kauppa suljetaan heti, kun
+# ostaja voi ostaa, ja jokainen tarjous hyväksytään. Hinta jää matalammaksi, mutta kauppa syntyy.
+#
 # Myyntipuu (hybridi): säännöt käydään ylhäältä alas, ja ensimmäinen, jonka kaikki ehdot täyttyvät,
 # valitaan. Hyväksyntä ja hylkäys tehdään säännön mukaan ilman kielimallia. Muuten vapaa myyjä puhuu,
 # ja säännön taktiikka, kulma ja hinta annetaan sille vinkkeinä. Hinnan yläraja (katto) on pakollinen.
@@ -22,55 +25,44 @@ hinnoittelu:
   pyyntö: 1.0       # pyyntö = arvioitu maksukyky × tämä (säännön kerroin korvaa)
   laske: 0.25       # "laske" pudottaa edellistä pyyntöä tämän osuuden
   alin_eur: 2       # pyyntö ei mene tämän alle
-  katto: 1.5        # yläraja = katto × maksukyky (vähintään puolikas budjetti); kovempi pyyntö korvataan katolla
+  katto: 1.0        # yläraja = katto × maksukyky (vähintään puolikas budjetti); kovempi pyyntö korvataan katolla
 
 # Tuotekohtaiset ostajasäädöt. Kaikkia tuotteita koskevat säädöt ovat tiedostossa _ostajat.yaml.
 ostajat: {}
 
 puu:
-  # Kauppa kiinni: myymättä jäänyt peli antaa 0 pistettä, joten tarjous hyväksytään aina lopussa.
   - nimi: Viimeinen tarjous
     kun: { tila: viimeinen_tarjous }
     tee: { toiminto: hyväksy }
 
-  # Ostaja nostaa tarjoustaan hitaasti, joten kohtuullinen tarjous kannattaa ottaa.
-  - nimi: Hyvä tarjous
-    kun: { tarjous: true, tarjous_vähintään_arviosta: 0.6 }
+  # Tarjous on varma kauppa. Tinkiminen voi viedä sen: ostajan kiinnostus voi laskea seuraavalla vuorolla.
+  - nimi: Tarjous pöydällä
+    kun: { tarjous: true }
     tee: { toiminto: hyväksy }
 
-  - nimi: Aika loppuu, tarjous pöydällä
-    kun: { tarjous: true, vuoroja_enintään: 2 }
-    tee: { toiminto: hyväksy }
+  # Ostaja voi ostaa, kun kiinnostus on vähintään 40 ja epäluulo enintään 80. Pyyntö reilusti alle
+  # maksukyvyn, jotta ostaja hyväksyy sen heti. Simulaatiossa (ajo 12-21 10-00) kiinnostus kävi
+  # menetetyissä peleissä rajalla vain hetken.
+  - nimi: Sulje kauppa
+    kun: { kiinnostus_vähintään: 40, epäluulo_alle: 80 }
+    tee:
+      kulma: hyöty
+      hinta: pyydä
+      kerroin: 0.5
+      taktiikka: Ostaja voi nyt ostaa. Nimeä selvästi edullinen hinta ja ehdota kauppaa heti, koska kiinnostus voi laskea seuraavalla vuorolla.
 
-  # Loput säännöt ovat vinkkejä vapaalle myyjälle.
   - nimi: Epäluulo korkea
     kun: { epäluulo_vähintään: 70 }
     tee:
       kulma: rehellisyys
       taktiikka: Epäluulo on lähellä rajaa, jonka yli ostaja ei osta. Myönnä tuotteen puute suoraan ja nauraen, äläkä painosta.
 
-  - nimi: Tingi tarjousta ylöspäin
-    kun: { tarjous: true }
+  # Menetetyissä peleissä myyjä pyysi hintaa jo ennen kuin ostaja pystyi ostamaan, ja kiinnostus laski.
+  - nimi: Kiinnostus matala
+    kun: { kiinnostus_alle: 40 }
     tee:
-      kulma: hyöty
-      hinta: vastatarjous
-      kerroin: 0.8
-      taktiikka: Ostaja nostaa tarjoustaan hitaasti. Tee maltillinen vastatarjous ja anna yksi uusi syy.
-
-  - nimi: Aika loppuu, pyydä hinta
-    kun: { vuoroja_enintään: 3, kiinnostus_vähintään: 40 }
-    tee:
-      kulma: hyöty
-      hinta: pyydä
-      kerroin: 0.7
-      taktiikka: Kärsivällisyys on loppumassa. Nimeä reilu hinta nyt, jotta kauppa ehtii syntyä.
-
-  - nimi: Kiinnostus kypsä
-    kun: { kiinnostus_vähintään: 55 }
-    tee:
-      kulma: hyöty
-      hinta: pyydä
-      kerroin: 1.0
+      kulma: vihje
+      taktiikka: Ostaja ei voi vielä ostaa (kiinnostus alle 40), joten älä puhu hinnasta. Päättele vihjeestä, mikä hänelle on tärkeää, kytke tuote siihen ja vastaa hänen kysymykseensä.
 
   - nimi: Rakenna kiinnostusta
     tee:

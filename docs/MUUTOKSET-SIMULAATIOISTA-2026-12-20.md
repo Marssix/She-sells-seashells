@@ -157,6 +157,15 @@ Havainnot vaativat myös parempia välineitä simulaation tarkasteluun:
   - Jarmo ja Niko paranivat, Pirkko ja Raimo heikkenivät. Pirkon ja Raimon menetetyissä peleissä kiinnostus laski vuoro vuorolta puheen takia, eikä puun päätöksillä ollut osuutta niihin.
   - Vertailuluvut "ilman puuta" ovat eri ajoista (Pirkko, Veeti ja Raimo 19-17, Niko 19-24, Jarmo 19-34). Kymmenen pelin otoksella ±20 pisteen ero per ostaja on tavallista vaihtelua.
 - **Johtopäätös:** hybridi ei vielä tee myyjästä selvästi tehokkaampaa, mutta se ei myöskään heikennä sitä. Nyt päätökset ovat luettavissa ja säädettävissä tuote kerrallaan, ja raportti näyttää, mikä sääntö teki minkäkin päätöksen.
+- **Versio 4, myy aina (ajo 12-21 11-06):** tavoitteeksi asetettiin, että tuote myydään aina. Hybridin kaikissa menetetyissä peleissä kiinnostus jäi alle ostorajan 40 tai kävi siinä vain hetken, ja myyjä pyysi hintaa jo ennen kuin ostaja pystyi ostamaan. Nyt jokainen tarjous hyväksytään heti, kauppa suljetaan pyynnöllä 0,5 × maksukyky heti kun kiinnostus on 40, alle 40:n kiinnostuksella hinnasta ei puhuta, ja katto on 1,0 × maksukyky. Puun kaavio: [content/myyntipuut/README.md](../content/myyntipuut/README.md#oletuspuu).
+  - Tulos: myyty 80 %, 177 pistettä, keskimäärin 5,1 vuoroa (hybridi 7,4). Pirkko, Jarmo ja Veeti myivät enemmän kuin vapaalla myyjällä, mutta hinnat laskivat, joten pisteet jäivät alle vapaan myyjän.
+  - Kaikissa 10 menetetyssä pelissä kiinnostus ei noussut 40:een (tai kävi rajalla yhden vuoron). Säännön "Kiinnostus matala" vuorot (189 kpl) olivat useimmiten miinuksella. Puu toimii, kun ostaja voi ostaa; ennen sitä myyjä ei saa kiinnostusta nousemaan, ja se on puheen eikä puun ongelma.
+
+![Myydyt pelit myyjäversioittain](kaaviot/myyntipuu-myyty.svg)
+![Pisteet per peli myyjäversioittain](kaaviot/myyntipuu-pisteet.svg)
+![Myydyt pelit ostajittain](kaaviot/myyntipuu-myyty-ostajat.svg)
+![Pisteet per peli ostajittain](kaaviot/myyntipuu-pisteet-ostajat.svg)
+
 - **Tiedostot:** `src/content/playbook.ts`, `src/ai/playbook-seller.ts`, `content/myyntipuut/`, `tests/playbook.test.ts`
 
 ## Avoimet ehdotukset

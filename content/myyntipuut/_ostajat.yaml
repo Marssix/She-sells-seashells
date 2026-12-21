@@ -34,7 +34,7 @@ ostajat:
     ohita: [Epäluulo korkea]
     säännöt:
       - nimi: "Raimo: epäluulo lähellä rajaa"
-        kun: { epäluulo_vähintään: 78 }
+        kun: { epäluulo_vähintään: 80 }
         tee:
           kulma: rehellisyys
           hinta: ei

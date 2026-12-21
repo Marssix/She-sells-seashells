@@ -74,45 +74,41 @@ describe("päättely", () => {
     expect(d).toMatchObject({ rule: "Viimeinen tarjous", toiminto: "hyväksy", hinta: null });
   });
 
-  it("alussa puhuu vapaa myyjä hyöty-vinkillä ja ostajaohjeella", () => {
+  it("matalalla kiinnostuksella haetaan heikkoutta ilman hintavinkkiä", () => {
     const d = decide(game("pirkko", "kuntopyora"), kuntopyora, tunings);
-    expect(d).toMatchObject({ rule: "Rakenna kiinnostusta", toiminto: "puhu", hinta: null });
-    expect(d.kulma?.nimi).toBe("hyöty");
+    expect(d).toMatchObject({ rule: "Kiinnostus matala", toiminto: "puhu", hinta: null });
+    expect(d.kulma?.teksti).toContain(getPersona("pirkko")!.weaknessHint);
     expect(d.ohje).toMatch(/lämmin/);
   });
 
-  it("kypsä kiinnostus antaa hintavinkin ja katon ostajan budjettiarvion mukaan", () => {
+  it("kun ostaja voi ostaa, kauppa suljetaan edullisella hinnalla", () => {
     const d = decide(game("niko", "kuntopyora", { interest: 70, suspicion: 20, weaknessFound: true, turn: 4 }), kuntopyora, tunings);
-    expect(d.rule).toBe("Kiinnostus kypsä");
-    // Niko: budjettiarvio 250 € → maksukyky 250 × 50/80 × 0,9 = 140,625 €; katto 1,5 × maksukyky.
-    expect(d.hinta).toBe(141);
-    expect(d.katto).toBe(211);
+    expect(d.rule).toBe("Sulje kauppa");
+    // Niko: budjettiarvio 250 € → maksukyky 250 × 50/80 × 0,9 = 140,625 €; pyyntö × 0,5, katto × 1,0.
+    expect(d.hinta).toBe(70);
+    expect(d.katto).toBe(141);
   });
 
   it("matalalla kiinnostuksella katto lasketaan puolesta budjettiarviosta", () => {
-    expect(decide(game("jarmo", "pilvi-nft", { interest: 20 }), loadPlaybook("pilvi-nft")!, tunings).katto).toBe(300);
+    expect(decide(game("jarmo", "pilvi-nft", { interest: 20 }), loadPlaybook("pilvi-nft")!, tunings).katto).toBe(200);
   });
 
-  it("hyvä tarjous hyväksytään ja huono tingitään ylöspäin, ei koskaan alle tarjouksen", () => {
-    const base = { interest: 60, suspicion: 20, weaknessFound: true, turn: 5 };
-    const good = decide(game("pirkko", "kuntopyora", { ...base, currentOffer: 50 }), kuntopyora, tunings);
-    expect(good.toiminto).toBe("hyväksy");
-    const low = decide(game("pirkko", "kuntopyora", { ...base, currentOffer: 20 }), kuntopyora, tunings);
-    expect(low).toMatchObject({ rule: "Tingi tarjousta ylöspäin", toiminto: "puhu" });
-    expect(low.hinta!).toBeGreaterThan(20);
+  it("jokainen tarjous hyväksytään heti", () => {
+    const d = decide(game("pirkko", "kuntopyora", { interest: 60, suspicion: 20, turn: 5, currentOffer: 2 }), kuntopyora, tunings);
+    expect(d).toMatchObject({ rule: "Tarjous pöydällä", toiminto: "hyväksy" });
   });
 
   it("korkea epäluulo antaa rehellisyysvinkin, paitsi Raimolla, jonka sääntö on oma", () => {
-    const state = { interest: 50, suspicion: 72, turn: 5, weaknessFound: true };
+    const state = { interest: 35, suspicion: 72, turn: 5, weaknessFound: true };
     expect(decide(game("pirkko", "kuntopyora", state), kuntopyora, tunings).rule).toBe("Epäluulo korkea");
-    expect(decide(game("raimo", "kuntopyora", state), kuntopyora, tunings).rule).not.toBe("Epäluulo korkea");
-    expect(decide(game("raimo", "kuntopyora", { ...state, suspicion: 79 }), kuntopyora, tunings).rule).toBe("Raimo: epäluulo lähellä rajaa");
+    expect(decide(game("raimo", "kuntopyora", state), kuntopyora, tunings).rule).toBe("Kiinnostus matala");
+    expect(decide(game("raimo", "kuntopyora", { ...state, suspicion: 81 }), kuntopyora, tunings).rule).toBe("Raimo: epäluulo lähellä rajaa");
   });
 
   it("pyyntö ei mene alle alimman hinnan", () => {
     const d = decide(game("veeti", "kuntopyora", { interest: 41, suspicion: 60, turnsLeft: 3, weaknessFound: true, turn: 7 }), kuntopyora, tunings);
-    expect(d.rule).toBe("Aika loppuu, pyydä hinta");
-    expect(d.hinta).toBeGreaterThanOrEqual(kuntopyora.hinnoittelu.alin_eur);
+    expect(d.rule).toBe("Sulje kauppa");
+    expect(d.hinta).toBe(kuntopyora.hinnoittelu.alin_eur);
   });
 });
 
@@ -139,10 +135,10 @@ describe("PlaybookSeller", () => {
     const { client, calls } = fakeClient("Tämä pyörä on sinulle 999 €.");
     const seller = new PlaybookSeller(client, "claude-haiku-5-5", new Map([["kuntopyora", kuntopyora]]), tunings, fallback);
     const turn = await seller.nextTurn(game("niko", "kuntopyora", { interest: 70, suspicion: 20, weaknessFound: true, turn: 4 }));
-    expect(turn).toEqual({ toiminto: "puhu", puhe: "Tämä pyörä on sinulle 211 €.", rule: "Kiinnostus kypsä" });
+    expect(turn).toEqual({ toiminto: "puhu", puhe: "Tämä pyörä on sinulle 141 €.", rule: "Sulje kauppa" });
     expect(calls[0]).toContain("kiinnostus 70/100, epäluulo 20/100");
-    expect(calls[0]).toContain("sopiva on noin 141 €");
-    expect(calls[0]).toContain("Älä pyydä yli 211 €");
+    expect(calls[0]).toContain("sopiva on noin 70 €");
+    expect(calls[0]).toContain("Älä pyydä yli 141 €");
     expect(calls[0]).toMatch(/Mikä on seuraava siirtosi\?$/);
   });
 
@@ -155,8 +151,9 @@ describe("PlaybookSeller", () => {
 
 describe("vastatarjous", () => {
   it("puolittaa eron ostajan tarjouksen ja tavoitteen välillä", () => {
+    const pb: Playbook = { ...kuntopyora, puu: [{ nimi: "Tingi", kun: {}, tee: { toiminto: "puhu", hinta: "vastatarjous", kerroin: 0.8 } }] };
     // Pirkko: maksukyky 120 × 0,5 × 0,9 = 54 €, tavoite × 0,8 = 43,2 €, vastatarjous 20 + 23,2 / 2.
-    const d = decide(game("pirkko", "kuntopyora", { interest: 60, suspicion: 20, turn: 5, currentOffer: 20 }), kuntopyora, tunings);
-    expect(d).toMatchObject({ rule: "Tingi tarjousta ylöspäin", hinta: 32 });
+    const d = decide(game("pirkko", "kuntopyora", { interest: 60, suspicion: 20, turn: 5, currentOffer: 20 }), pb, tunings);
+    expect(d.hinta).toBe(32);
   });
 });
