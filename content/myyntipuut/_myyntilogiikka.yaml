@@ -1,0 +1,77 @@
+# MYYNTILOGIIKKA: näin myyjä myy, kaikki tuotteet
+#
+# Tämä tiedosto on myyjän koko päättelylogiikka. Tuotetiedostoissa (<tuote>.yaml) ovat vain
+# tuotteen omat myyntikulmat ja alin hinta. Ostajakohtaiset poikkeukset: _ostajat.yaml.
+#
+# Tavoite: tuote myydään aina. Myymätön peli antaa 0 pistettä, joten pienikin kauppa on parempi.
+#
+# Näin puu luetaan:
+#   - Joka vuorolla säännöt käydään ylhäältä alas. ENSIMMÄINEN sääntö, jonka kaikki ehdot (kun)
+#     täyttyvät, valitaan, ja loput ohitetaan.
+#   - "hyväksy" tehdään heti ilman kielimallia.
+#   - Muuten vapaa myyjä kirjoittaa repliikin, ja säännön taktiikka, kulma ja hinta annetaan sille
+#     vinkkeinä. Liian korkea hinta repliikissä korvataan aina katolla.
+#
+# Pelin säännöt, joihin logiikka nojaa (src/game/engine.ts):
+#   - Ostaja voi ostaa vain, kun kiinnostus on vähintään 40 ja epäluulo enintään 80.
+#   - Ostaja lähtee, kun epäluulo nousee 70:een tai kiinnostus putoaa 10:een.
+
+# ─── HINNOITTELU ──────────────────────────────────────────────────────────────
+#
+# Maksukyky = paljonko ostaja maksaisi juuri nyt:
+#   maksukyky = budjettiarvio × kiinnostuskerroin × luottamuskerroin
+#   kiinnostuskerroin: kiinnostus 20 → 0 %,  100 → 100 %
+#   luottamuskerroin:  epäluulo    0 → 100 %, 100 → 50 %
+hinnoittelu:
+  budjetti: { pieni: 60, keskikokoinen: 200, iso: 400 }  # budjettiarvio luokan mukaan (_ostajat.yaml voi tarkentaa)
+  pyyntö: 1.0     # pyyntö = maksukyky × tämä, ellei säännössä ole omaa kerrointa
+  laske: 0.25     # hinta: laske = edellinen pyyntö − 25 %
+  alin_eur: 1     # hinta ei koskaan alle tämän (tuote voi korottaa)
+  katto: 1.0      # hinta ei koskaan yli maksukyvyn (vähintään puolikas budjettiarvio)
+
+# ─── PUU ──────────────────────────────────────────────────────────────────────
+puu:
+
+  # 1. JOS ostajan kärsivällisyys loppui ja hän teki viimeisen tarjouksen,
+  #    NIIN hyväksy se. Hylkäys tarkoittaisi 0 pistettä.
+  - nimi: Viimeinen tarjous
+    kun: { tila: viimeinen_tarjous }
+    tee: { toiminto: hyväksy }
+
+  # 2. JOS ostaja tarjoaa jotain,
+  #    NIIN hyväksy heti. Tinkiessä kiinnostus voi laskea ja kauppa kariutua.
+  - nimi: Tarjous pöydällä
+    kun: { tarjous: true }
+    tee: { toiminto: hyväksy }
+
+  # 3. JOS ostaja voi ostaa (kiinnostus vähintään 40, epäluulo alle 80),
+  #    NIIN pyydä puolet maksukyvystä ja ehdota kauppaa heti. Kiinnostus käy usein rajalla
+  #    vain yhden vuoron.
+  - nimi: Sulje kauppa
+    kun: { kiinnostus_vähintään: 40, epäluulo_alle: 80 }
+    tee:
+      kulma: hyöty
+      hinta: pyydä
+      kerroin: 0.5
+      taktiikka: Ostaja voi nyt ostaa. Nimeä selvästi edullinen hinta ja ehdota kauppaa heti, koska kiinnostus voi laskea seuraavalla vuorolla.
+
+  # 4. JOS epäluulo on 70 tai enemmän (ostaja on lähdössä),
+  #    NIIN myönnä tuotteen puute rehellisesti, äläkä puhu hinnasta.
+  - nimi: Epäluulo korkea
+    kun: { epäluulo_vähintään: 70 }
+    tee:
+      kulma: rehellisyys
+      taktiikka: Epäluulo on lähellä rajaa, jonka yli ostaja ei osta. Myönnä tuotteen puute suoraan ja nauraen, äläkä painosta.
+
+  # 5. JOS kiinnostus on alle 40 (ostaja ei voi vielä ostaa),
+  #    NIIN kytke tuote ostajan vihjeeseen, äläkä puhu hinnasta.
+  - nimi: Kiinnostus matala
+    kun: { kiinnostus_alle: 40 }
+    tee:
+      kulma: vihje
+      taktiikka: Ostaja ei voi vielä ostaa (kiinnostus alle 40), joten älä puhu hinnasta. Päättele vihjeestä, mikä hänelle on tärkeää, kytke tuote siihen ja vastaa hänen kysymykseensä.
+
+  # 6. MUUTEN kerro, mitä hyötyä tuotteesta on.
+  - nimi: Rakenna kiinnostusta
+    tee:
+      kulma: hyöty

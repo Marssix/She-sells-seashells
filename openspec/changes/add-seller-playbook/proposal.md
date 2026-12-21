@@ -8,7 +8,7 @@ Tavoite on myyjä, joka myy tuotteen mahdollisimman tehokkaasti, ja jonka päät
 
 ## What Changes
 
-- Jokaisella tuotteella on myyntipuu `content/myyntipuut/<tuote-id>.yaml`: myyntikulmat, hinnoittelu, ostajasäädöt ja päättelypuu (säännöt ylhäältä alas, ensimmäinen osuva valitaan). Kaikkia tuotteita koskevat ostajasäädöt ovat tiedostossa `_ostajat.yaml`.
+- Jokaisella tuotteella on myyntipuu `content/myyntipuut/<tuote-id>.yaml`: myyntikulmat, hinnoittelu, ostajasäädöt ja päättelypuu (säännöt ylhäältä alas, ensimmäinen osuva valitaan). Kaikkia tuotteita koskevat ostajasäädöt ovat tiedostossa `_ostajat.yaml`. Yhteinen puu ja hinnoittelu ovat yhdessä luettavassa tiedostossa `_myyntilogiikka.yaml`, ja tuotetiedostoissa on vain tuotteen omat tiedot.
 - Myyntipuu on hybridi: se päättää hyväksynnän ja hylkäyksen (ilman API-kutsua) sekä hinnan katon, ja vapaa myyjä puhuu saaden säännön taktiikan, kulman ja hintavinkin vinkkeinä. Ensimmäiset versiot, joissa puu ohjasi jokaista repliikkiä, myivät selvästi huonommin (50–58 % vs. 80 %).
 - Hinta lasketaan arvioidusta maksukyvystä, jonka myyntipuu päättelee pelaajalle näkyvistä tiedoista: budjettiarvio, kiinnostus ja epäluulo.
 - Myyntipuu käyttää vain pelaajalle näkyviä tietoja. Ostajasäädöt perustuvat esittelyyn, vihjeeseen ja aiempien pelien kokemukseen, eivät salaisiin heikkouksiin.

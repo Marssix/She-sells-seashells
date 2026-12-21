@@ -1,6 +1,8 @@
 /**
- * Myyntipuut: tuotekohtainen päättelypuu, joka ohjaa myyjää (content/myyntipuut/<tuote-id>.yaml).
- * Ostajakohtaiset säädöt, jotka koskevat kaikkia tuotteita, ovat tiedostossa content/myyntipuut/_ostajat.yaml.
+ * Myyntipuut, jotka ohjaavat myyjää (content/myyntipuut/):
+ * - _myyntilogiikka.yaml: yhteinen päättelypuu ja hinnoittelu kaikille tuotteille.
+ * - <tuote-id>.yaml: tuotteen myyntikulmat ja hinnoittelun poikkeukset. Oma puu korvaa yhteisen.
+ * - _ostajat.yaml: ostajakohtaiset säädöt kaikille tuotteille.
  * Formaatin kuvaus: content/myyntipuut/README.md.
  */
 import { existsSync, readFileSync } from "node:fs";
@@ -109,6 +111,20 @@ export const PlaybookSchema = z
 
 const BuyersFile = z.object({ ostajat: z.record(z.string(), BuyerTuningSchema) }).strict();
 
+/** Yhteinen myyntilogiikka (_myyntilogiikka.yaml). */
+const CommonFile = z.object({ hinnoittelu: PricingSchema, puu: z.array(z.unknown()).min(1) }).strict();
+
+/** Tuotetiedosto: kulmat pakollisia, hinnoittelu ja puu korvaavat yhteisen logiikan kentät. */
+const ProductFile = z
+  .object({
+    tuote: z.unknown(),
+    kulmat: z.unknown(),
+    hinnoittelu: z.record(z.string(), z.unknown()).optional(),
+    ostajat: z.unknown().optional(),
+    puu: z.unknown().optional(),
+  })
+  .strict();
+
 export type Condition = z.infer<typeof ConditionSchema>;
 export type Rule = z.infer<typeof RuleSchema>;
 export type Pricing = z.infer<typeof PricingSchema>;
@@ -126,6 +142,10 @@ function readYaml<S extends z.ZodType>(file: string, schema: S): z.output<S> {
   } catch (err) {
     throw new ContentError(`Myyntipuuta ${file} ei voitu lukea: ${err instanceof Error ? err.message : String(err)}`);
   }
+  return check(file, data, schema);
+}
+
+function check<S extends z.ZodType>(file: string, data: unknown, schema: S): z.output<S> {
   const result = schema.safeParse(data);
   if (!result.success) {
     const problems = result.error.issues.map((i) => `  - ${i.path.join(".") || "(juuri)"}: ${i.message}`).join("\n");
@@ -134,11 +154,29 @@ function readYaml<S extends z.ZodType>(file: string, schema: S): z.output<S> {
   return result.data;
 }
 
-/** Lukee tuotteen myyntipuun. Palauttaa null, jos tuotteella ei ole tiedostoa. */
+/** Lukee yhteisen myyntilogiikan (_myyntilogiikka.yaml). */
+function loadCommon(dir: string): z.output<typeof CommonFile> {
+  return readYaml(join(playbookDir(dir), "_myyntilogiikka.yaml"), CommonFile);
+}
+
+/**
+ * Lukee tuotteen myyntipuun: yhteinen logiikka + tuotteen tiedosto. Tuotteen hinnoittelu korvaa
+ * yhteisen kenttä kerrallaan, ja tuotteen oma puu korvaa yhteisen kokonaan.
+ * Palauttaa null, jos tuotteella ei ole tiedostoa.
+ */
 export function loadPlaybook(productId: string, dir = contentDir()): Playbook | null {
   const file = join(playbookDir(dir), `${productId}.yaml`);
   if (!existsSync(file)) return null;
-  const pb = readYaml(file, PlaybookSchema);
+  const common = loadCommon(dir);
+  const own = readYaml(file, ProductFile);
+  const merged = {
+    tuote: own.tuote,
+    kulmat: own.kulmat,
+    hinnoittelu: { ...common.hinnoittelu, ...own.hinnoittelu },
+    ostajat: own.ostajat ?? {},
+    puu: own.puu ?? common.puu,
+  };
+  const pb = check(file, merged, PlaybookSchema);
   if (pb.tuote !== productId) throw new ContentError(`Myyntipuun ${file} tuote on "${pb.tuote}", odotettiin "${productId}".`);
   return pb;
 }

@@ -1,5 +1,5 @@
 /**
- * Myyntipuuta seuraava myyjä. Päättelypuu (content/myyntipuut/<tuote>.yaml) päättää joka vuorolla
+ * Myyntipuuta seuraava myyjä. Päättelypuu (content/myyntipuut/_myyntilogiikka.yaml + <tuote>.yaml) päättää joka vuorolla
  * siirron, myyntikulman ja hinnan. Kielimalli vain muotoilee repliikin. Hyväksyntä ja hylkäys
  * tehdään ilman API-kutsua.
  *

@@ -1,6 +1,27 @@
 # Myyntipuut
 
-Myyntipuu ohjaa simulaation myyjää (`npm run balance -- --myyntipuu`). Jokaisella tuotteella on oma tiedostonsa `<tuote-id>.yaml`. Kaikkia tuotteita koskevat ostajasäädöt ovat tiedostossa `_ostajat.yaml`.
+Myyntipuu ohjaa simulaation myyjää (`npm run balance -- --myyntipuu`).
+
+## Myyntilogiikka lyhyesti
+
+Tavoite: tuote myydään aina, koska myymätön peli antaa 0 pistettä. Joka vuorolla myyjä tekee ensimmäisen kohdan, joka pitää paikkansa:
+
+1. **Ostajan viimeinen tarjous** → hyväksy.
+2. **Ostaja tarjoaa jotain** → hyväksy heti.
+3. **Ostaja voi ostaa** (kiinnostus ≥ 40, epäluulo < 80) → pyydä puolet arvioidusta maksukyvystä ja ehdota kauppaa.
+4. **Epäluulo ≥ 70** → myönnä tuotteen puute rehellisesti, ei hintaa.
+5. **Kiinnostus < 40** → kytke tuote ostajan vihjeeseen, ei hintaa.
+6. **Muuten** → kerro tuotteen hyödyt.
+
+Hinta ei koskaan nouse yli arvioidun maksukyvyn eikä laske alle tuotteen alimman hinnan.
+
+## Tiedostot
+
+| Tiedosto | Sisältö |
+|---|---|
+| [`_myyntilogiikka.yaml`](_myyntilogiikka.yaml) | **Koko myyntilogiikka:** yllä olevat säännöt ja hinnoittelu, kommentoituna. Muutos koskee kaikkia tuotteita. |
+| `<tuote-id>.yaml` | Tuotteen myyntikulmat (mitä tuotteesta sanotaan) ja tarvittaessa alin hinta. Oma `puu` korvaisi yhteisen. |
+| [`_ostajat.yaml`](_ostajat.yaml) | Ostajakohtaiset poikkeukset: budjettiarvio, puhetyyli ja ohitettavat säännöt. |
 
 Myyntipuu on hybridi:
 - **Puu päättää** hyväksynnän ja hylkäyksen (ilman API-kutsua) sekä hinnan ylärajan. Jos repliikissä pyydetään enemmän kuin katto, hinta korvataan katolla.
@@ -12,9 +33,9 @@ Puu käyttää vain tietoja, jotka pelaajakin näkee: tilakortin mittarit, kärs
 
 Koodi: `src/content/playbook.ts` (lukeminen ja tarkistus) ja `src/ai/playbook-seller.ts` (päättely ja myyjä).
 
-## Oletuspuu
+## Puu kaaviona
 
-Tavoite on, että tuote myydään aina: myymätön peli antaa 0 pistettä. Puu käydään ylhäältä alas joka vuorolla.
+Sama logiikka kuin yllä (`_myyntilogiikka.yaml`).
 
 ```mermaid
 flowchart TD
@@ -46,13 +67,13 @@ Vihreät solmut tehdään ilman kielimallia. Siniset ovat vinkkejä vapaalle myy
 
 ## Tiedoston osat
 
-| Osa | Mitä se on |
-|---|---|
-| `tuote` | Tuotteen id. Sama kuin tiedoston nimi. |
-| `kulmat` | Myyntikulmat nimettyinä teksteinä. Säännöt viittaavat näihin (`kulma: hyöty`). Kulma `vihje` on ostajan heikkousvihje. |
-| `hinnoittelu` | `budjetti` (arvio budjettiluokittain), `pyyntö` (kerroin), `laske` (pudotus), `alin_eur` (alin pyyntö) ja `katto` (yläraja). |
-| `ostajat` | Tuote- ja ostajakohtaiset säädöt, samat kentät kuin `_ostajat.yaml`:ssa. |
-| `puu` | Säännöt. Ylhäältä alas, ensimmäinen osuva valitaan. Viimeisellä säännöllä ei saa olla ehtoja. |
+| Osa | Missä | Mitä se on |
+|---|---|---|
+| `tuote` | tuote | Tuotteen id. Sama kuin tiedoston nimi. |
+| `kulmat` | tuote | Myyntikulmat nimettyinä teksteinä. Säännöt viittaavat näihin (`kulma: hyöty`). Kulma `vihje` on ostajan heikkousvihje. |
+| `hinnoittelu` | yhteinen, tuote voi korvata kenttiä | `budjetti` (arvio budjettiluokittain), `pyyntö` (kerroin), `laske` (pudotus), `alin_eur` (alin pyyntö) ja `katto` (yläraja). |
+| `ostajat` | tuote | Tuote- ja ostajakohtaiset säädöt, samat kentät kuin `_ostajat.yaml`:ssa. |
+| `puu` | yhteinen, tuote voi korvata kokonaan | Säännöt. Ylhäältä alas, ensimmäinen osuva valitaan. Viimeisellä säännöllä ei saa olla ehtoja. |
 
 ## Hinta
 
@@ -109,6 +130,6 @@ Kaikkien annettujen ehtojen pitää täyttyä. Puuttuva ehto ei rajaa.
 
 ## Muokkaaminen
 
-1. Muokkaa tuotteen tiedostoa. Tiedostot tarkistetaan, kun simulaatio käynnistyy: virheellinen kenttä tai tuntematon kulma pysäyttää ajon ennen API-kutsuja.
+1. Muokkaa logiikkaa tiedostossa `_myyntilogiikka.yaml` tai tuotteen omia tietoja sen tiedostossa. Tiedostot tarkistetaan, kun simulaatio käynnistyy: virheellinen kenttä tai tuntematon kulma pysäyttää ajon ennen API-kutsuja.
 2. Aja `npx vitest run tests/playbook.test.ts`.
 3. Mittaa: `npm run balance -- --tuotteet <id> --pelit 5 --myyntipuu --aja`. Pelikertomuksissa näkyy, mikä sääntö valitsi kunkin siirron.

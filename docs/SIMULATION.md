@@ -21,7 +21,7 @@ npm run balance -- --raportti reports/balance-2026-12-05-05-39.json   # vanha aj
 | `--rinnakkain` | 3 | Montako peliä pelataan yhtä aikaa |
 | `--siemen` | 1 | Tuotekierron siemen. Sama siemen = samat tuotteet samassa järjestyksessä (vertailtavuus), eri siemen = eri tuotteet (kattavuus). |
 | `--tuotteet` | kaikki | Pilkuilla erotetut tuotteiden tunnisteet, joista kierto arvotaan |
-| `--myyntipuu` | ei | Myyjä seuraa tuotteen myyntipuuta (`content/myyntipuut/<tuote>.yaml`, ks. [README](../content/myyntipuut/README.md)). Puu päättää siirron, myyntikulman ja hinnan, ja kielimalli kirjoittaa vain repliikin. Raportissa näkyy jokaisen siirron sääntö |
+| `--myyntipuu` | ei | Myyjä seuraa myyntipuuta (yhteinen logiikka `content/myyntipuut/_myyntilogiikka.yaml`, tuotteen kulmat `<tuote>.yaml`, ks. [README](../content/myyntipuut/README.md)). Puu päättää hyväksynnän ja hinnan katon ja antaa vinkit, vapaa myyjä kirjoittaa repliikin. Raportissa näkyy jokaisen siirron sääntö |
 | `--aja` | ei | Ilman tätä mitään ei pelata eikä API:a kutsuta |
 | `--raportti <json>` | | Rakentaa raporttikansion aiemman ajon JSON-tiedostosta |
 

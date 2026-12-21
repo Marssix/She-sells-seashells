@@ -3,7 +3,10 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { describe, expect, it } from "vitest";
 import { budgetClass, capPrices, decide, estimateCap, lastAskedPrice, PlaybookSeller } from "../src/ai/playbook-seller.js";
 import type { Seller } from "../src/ai/seller.js";
-import { loadBuyerTunings, loadPlaybook, PlaybookSchema, type Playbook } from "../src/content/playbook.js";
+import { copyFileSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { loadBuyerTunings, loadPlaybook, PlaybookSchema, playbookDir, type Playbook } from "../src/content/playbook.js";
 import { getPersona, personas } from "../src/content/personas.js";
 import { getProduct, products } from "../src/content/products.js";
 import { createGame } from "../src/game/engine.js";
@@ -31,6 +34,18 @@ describe("myyntipuutiedostot", () => {
       expect(ids.has(id), id).toBe(true);
       for (const name of t.ohita ?? []) expect(kuntopyora.puu.some((r) => r.nimi === name), name).toBe(true);
     }
+  });
+
+  it("tuote saa yhteisen logiikan, ja sen omat hinnoittelu ja puu korvaavat yhteisen", () => {
+    const dir = mkdtempSync(join(tmpdir(), "myyntipuu-"));
+    mkdirSync(join(dir, "myyntipuut"));
+    copyFileSync(join(playbookDir(), "_myyntilogiikka.yaml"), join(dir, "myyntipuut", "_myyntilogiikka.yaml"));
+    writeFileSync(join(dir, "myyntipuut", "a.yaml"), "tuote: a\nkulmat: { hyöty: x, rehellisyys: y }\nhinnoittelu: { alin_eur: 7 }\n");
+    writeFileSync(join(dir, "myyntipuut", "b.yaml"), "tuote: b\nkulmat: { hyöty: x }\npuu:\n  - nimi: Oma\n    tee: { kulma: hyöty }\n");
+    const a = loadPlaybook("a", dir)!;
+    expect(a.puu.map((r) => r.nimi)).toEqual(kuntopyora.puu.map((r) => r.nimi));
+    expect(a.hinnoittelu).toEqual({ ...kuntopyora.hinnoittelu, alin_eur: 7 });
+    expect(loadPlaybook("b", dir)!.puu.map((r) => r.nimi)).toEqual(["Oma"]);
   });
 
   it("tuntematon kulma ja ehdollinen viimeinen sääntö hylätään", () => {
