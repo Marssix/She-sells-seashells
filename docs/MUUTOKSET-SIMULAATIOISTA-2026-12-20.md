@@ -103,6 +103,62 @@ Havainnot vaativat myös parempia välineitä simulaation tarkasteluun:
 | Kaaviot: mittarit, tapahtumat ja hinnat per peli, kiinnostus per ostaja | Keskustelun kehityksen näkee yhdellä silmäyksellä (issue #3) | `src/sim/chart.ts` |
 | `--siemen` ja `--tuotteet` | 20 pelin ajo kattoi vain 4 tuotetta 32:sta, ja ajoja ei voinut verrata samoilla tuotteilla | `src/cli/balance.ts`, `src/sim/balance.ts` |
 
+## 9. Myyntipuu
+
+- **Tavoite:** myyjä myy mahdollisimman tehokkaasti, ja sen päätökset ovat luettavissa ja säädettävissä tuote kerrallaan.
+- **Muutos (2026-12-21):** jokaisella tuotteella on päättelypuu `content/myyntipuut/<tuote>.yaml`, ja kaikkia tuotteita koskevat ostajasäädöt ovat tiedostossa `_ostajat.yaml`. Puu päättää siirron, myyntikulman ja hinnan, ja kielimalli kirjoittaa vain repliikin. Käyttöön valitsimella `--myyntipuu`. Formaatti: [content/myyntipuut/README.md](../content/myyntipuut/README.md).
+- **Ensimmäinen mittaus (ajo 12-21 07-34, 10 peliä per ostaja, samat tuotteet):** puu oli selvästi huonompi kuin vapaa myyjä.
+
+| Ostaja | Vertailuajo | Ilman puuta | Myyntipuu v1 |
+|---|---|---|---|
+| Pirkko | 19-17 | 10/10, 182 p | 9/10, 176 p |
+| Jarmo | 19-34 | 5/10, 136 p | 1/10, 31 p |
+| Niko | 19-24 | 10/10, 279 p | 9/10, 268 p |
+| Veeti | 19-17 | 7/10, 166 p | 3/10, 20 p |
+| Raimo | 19-17 | 9/10, 281 p | 7/10, 160 p |
+
+- **Syyt:**
+  - Heikkous osui vain 15 vuorolla 389:stä (ilman puuta 87/335). Puu antoi kielimallille vihjeen ja käski rakentaa repliikin sen ympärille, ja malli toisti vihjeen sanat ("puhelin pysyy kädessä") sen sijaan, että olisi päätellyt, mihin vihje viittaa. Vapaa myyjä tulkitsi vihjeen luovemmin.
+  - Kun ostaja teki alussa pienen tarjouksen, tinkimissääntö ohitti heikkouden etsinnän loppupeliksi.
+  - Vastapyyntö oli koko arvioitu maksukyky (esim. 5 €:n tarjoukseen 88 €), ja ostaja nosti tarjoustaan vain muutamalla eurolla. Repliikit alkoivat joka kerta "Kiitos tarjouksesta".
+  - Malli mainitsi pullon pantin, mikä ankkuroi hinnan alas.
+- **Korjaukset (versio 2):**
+  - Heikkoutta etsitään neljä ensimmäistä vuoroa myös tarjouksen jälkeen, ja ohje käskee päättelemään vihjeestä, mikä ostajalle on tärkeää, eikä toistamaan sen sanoja.
+  - Uusi hintasääntö `vastatarjous`: puolivälissä ostajan tarjouksen ja tavoitteen välillä. Hyvä tarjous hyväksytään jo 60 %:sta arvioidusta maksukyvystä.
+  - Ensimmäinen pyyntö 1,0 × maksukyky (ennen 1,2), myöhemmät 0,7–0,8.
+  - Järjestelmäprompti kieltää mainitsemasta todellista arvoa tai panttia ja aloittamasta kiittämällä tarjouksesta.
+- **Toinen mittaus (ajo 12-21 07-44):** versio 2 oli vielä huonompi: myyty 50 %, 111 pistettä.
+
+| Ostaja | Ilman puuta | v1 | v2 |
+|---|---|---|---|
+| Pirkko | 10/10, 182 p | 9/10, 176 p | 9/10, 176 p |
+| Jarmo | 5/10, 136 p | 1/10, 31 p | 2/10, 61 p |
+| Niko | 10/10, 279 p | 9/10, 268 p | 7/10, 226 p |
+| Veeti | 7/10, 166 p | 3/10, 20 p | 3/10, 17 p |
+| Raimo | 9/10, 281 p | 7/10, 160 p | 4/10, 74 p |
+| **Yhteensä** | 80 %, 220 p | 58 %, 131 p | 50 %, 111 p |
+
+- **Johtopäätös:** heikkous osui yhä vain 14 vuorolla 366:sta, vaikka ohje käski tulkita vihjettä. Säännön "Etsi heikkous" vuorot (211 kpl) eivät muuttaneet kiinnostusta keskimäärin lainkaan. Vapaa myyjä osui heikkouteen useimmiten vuoroilla 3–7 ja usein samassa repliikissä hinnan kanssa, eli kun se yhdisti heikkouden, tuotteen ja hinnan yhdeksi myyntipuheeksi. Puu jakaa nämä eri vuoroille ja vie kielimallilta tilannetajun. Täysin puun ohjaama myyjä on siis huonompi kuin vapaa myyjä, ja suunta kannattaa vaihtaa: puu ohjaa vain päätöksiä, joissa sääntö on parempi kuin malli (hyväksyntä, hinnan rajat), ja vapaa myyjä hoitaa puheen.
+- **Versio 3, hybridi:** puu päättää vain hyväksynnän ja hylkäyksen (ilman API-kutsua) sekä hinnan katon (1,5 × arvioitu maksukyky, vähintään 0,75 × budjettiarvio). Repliikin kattoa suuremmat hinnat korvataan katolla. Vapaa myyjä puhuu ja saa säännön taktiikan, kulman, hintavinkin ja ostajaohjeen vinkkeinä. Puusta poistettiin heikkouden etsintä, koska vapaa myyjä hoitaa sen paremmin.
+- **Kolmas mittaus (ajo 12-21 10-00):** hybridi on samalla tasolla kuin vapaa myyjä ja selvästi parempi kuin versiot 1 ja 2.
+
+| Ostaja | Ilman puuta | v1 | v2 | **Hybridi** |
+|---|---|---|---|---|
+| Pirkko | 10/10, 182 p | 9/10, 176 p | 9/10, 176 p | 8/10, 124 p |
+| Jarmo | 5/10, 136 p | 1/10, 31 p | 2/10, 61 p | **5/10, 191 p** |
+| Niko | 10/10, 279 p | 9/10, 268 p | 7/10, 226 p | **10/10, 326 p** |
+| Veeti | 7/10, 166 p | 3/10, 20 p | 3/10, 17 p | 8/10, 168 p |
+| Raimo | 9/10, 281 p | 7/10, 160 p | 4/10, 74 p | 7/10, 188 p |
+| **Yhteensä** | 82 %, 209 p | 58 %, 131 p | 50 %, 111 p | 76 %, 199 p |
+
+- **Havainnot:**
+  - Heikkous osui 54 vuorolla 369:stä (v2: 14/366), eli vapaa myyjä löytää sen taas.
+  - Myyjä hyväksyi 26 tarjousta. Useimmiten sääntö oli "Aika loppuu, tarjous pöydällä" (17), eli puu varmisti kaupan ennen kuin kärsivällisyys loppui.
+  - Jarmo ja Niko paranivat, Pirkko ja Raimo heikkenivät. Pirkon ja Raimon menetetyissä peleissä kiinnostus laski vuoro vuorolta puheen takia, eikä puun päätöksillä ollut osuutta niihin.
+  - Vertailuluvut "ilman puuta" ovat eri ajoista (Pirkko, Veeti ja Raimo 19-17, Niko 19-24, Jarmo 19-34). Kymmenen pelin otoksella ±20 pisteen ero per ostaja on tavallista vaihtelua.
+- **Johtopäätös:** hybridi ei vielä tee myyjästä selvästi tehokkaampaa, mutta se ei myöskään heikennä sitä. Nyt päätökset ovat luettavissa ja säädettävissä tuote kerrallaan, ja raportti näyttää, mikä sääntö teki minkäkin päätöksen.
+- **Tiedostot:** `src/content/playbook.ts`, `src/ai/playbook-seller.ts`, `content/myyntipuut/`, `tests/playbook.test.ts`
+
 ## Avoimet ehdotukset
 
 Analyysin ehdotuksista toteuttamatta ovat:

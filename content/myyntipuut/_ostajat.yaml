@@ -1,0 +1,42 @@
+# Ostajakohtaiset säädöt, jotka koskevat kaikkia tuotteita. Tuotteen oma myyntipuu voi lisätä
+# ja korvata näitä (ostajat:-osio). Säädöt perustuvat vain siihen, mitä pelaaja voi oppia
+# pelaamalla: ostajan esittelyyn, vihjeeseen ja aiempien pelien kokemukseen. Salaisia heikkouksia
+# ei kirjoiteta tänne.
+#
+# Kentät (kaikki valinnaisia):
+#   budjetti     Arvio ostajan budjetista euroina. Korvaa budjettiluokan arvion.
+#   hinnoittelu  Hinnoittelun säädöt (pyyntö, laske, alin_eur).
+#   ohje         Lisäohje kielimallille joka vuorolla.
+#   ohita        Puun säännöt (nimellä), joita ei käytetä tämän ostajan kanssa.
+#   säännöt      Säännöt, jotka käydään läpi ennen puun sääntöjä.
+
+ostajat:
+  pirkko:
+    budjetti: 120
+    ohje: Ole lämmin ja kohtelias, puhu rauhallisesti.
+
+  jarmo:
+    budjetti: 400
+    # Simulaatioissa Jarmo antoi miinusta, kun myyjä lupasi säästöjä tai kiersi kysymyksen.
+    ohje: Vastaa hänen kysymykseensä suoraan luvulla tai myönnä rehellisesti, ettei lukua ole. Älä lupaa säästöjä tai tuottoja, joita et voi perustella.
+
+  niko:
+    budjetti: 250
+    ohje: Hän päättää nopeasti. Puhu energisesti ja tiiviisti.
+
+  veeti:
+    budjetti: 60
+    ohje: Puhu rennosti ja lyhyesti, kuin kaverille. Hänen rahansa ovat vähissä, joten älä paisuttele hintaa.
+
+  raimo:
+    budjetti: 300
+    # Raimon epäluulo on alusta asti korkea (65), joten se ei saa yksin estää hinnasta puhumista.
+    ohita: [Epäluulo korkea]
+    säännöt:
+      - nimi: "Raimo: epäluulo lähellä rajaa"
+        kun: { epäluulo_vähintään: 78 }
+        tee:
+          kulma: rehellisyys
+          hinta: ei
+          taktiikka: Myönnä tuotteen puute suoraan, kuin kauppias toiselle. Älä painosta.
+    ohje: Puhu hänelle kuin kauppias kauppiaalle, suoraan ja ilman kaunistelua.

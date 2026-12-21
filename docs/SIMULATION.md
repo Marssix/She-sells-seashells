@@ -21,6 +21,7 @@ npm run balance -- --raportti reports/balance-2026-12-05-05-39.json   # vanha aj
 | `--rinnakkain` | 3 | Montako peliä pelataan yhtä aikaa |
 | `--siemen` | 1 | Tuotekierron siemen. Sama siemen = samat tuotteet samassa järjestyksessä (vertailtavuus), eri siemen = eri tuotteet (kattavuus). |
 | `--tuotteet` | kaikki | Pilkuilla erotetut tuotteiden tunnisteet, joista kierto arvotaan |
+| `--myyntipuu` | ei | Myyjä seuraa tuotteen myyntipuuta (`content/myyntipuut/<tuote>.yaml`, ks. [README](../content/myyntipuut/README.md)). Puu päättää siirron, myyntikulman ja hinnan, ja kielimalli kirjoittaa vain repliikin. Raportissa näkyy jokaisen siirron sääntö |
 | `--aja` | ei | Ilman tätä mitään ei pelata eikä API:a kutsuta |
 | `--raportti <json>` | | Rakentaa raporttikansion aiemman ajon JSON-tiedostosta |
 
@@ -175,6 +176,9 @@ Kaikki ajot: 10 peliä per ostaja (ensimmäinen 5), ostaja ja myyjä `claude-hai
 | 12-20 19-24 | Niko: budjetti 250 €, kiinnostus 35, epäsuorempi vihje. Jarmo: kiinnostus 35, epäluulo 45, selvempi vihje (vain Jarmo ja Niko, 10 peliä) | 65 % | 40 % | 185 | Niko 404 → 279 p (kohdallaan). Jarmo 3/10, 92 p: kiinnostus laskee joka vuorolla. [Analyysi](ANALYYSI-2026-12-20.md#jarmo-ja-niko-ajo-2026-12-20-19-24) |
 | 12-20 19-30 | Jarmo: tausta arvostaa suoria vastauksia (vain Jarmo, 10 peliä) | 10 % | 30 % | 25 | Ei auttanut: kiinnostus laski 64/80 vuorolla. Todennäköinen syy uusi vihje. [Analyysi](ANALYYSI-2026-12-20.md#jarmo-kolmas-mittaus-ajo-2026-12-20-19-30) |
 | 12-20 19-34 | Jarmo: vanha vihje takaisin, pehmeämpi puhetapa (vain Jarmo, 10 peliä) | 50 % | 50 % | 136 | Jarmo tavoitteessa (50–70 %). Vihje epäsuoraksi, vakiolauseet neutraaleiksi. [Analyysi](ANALYYSI-2026-12-20.md#jarmo-neljäs-mittaus-ajo-2026-12-20-19-34) |
+| 12-21 07-34 | Myyntipuu ensimmäinen versio (`--myyntipuu`, 10 peliä per ostaja) | 58 % | 20 % | 131 | Huonompi kuin vapaa myyjä: heikkous osui 15/389 vuorolla (ennen 87/335), koska puu toisti vihjeen sanat. Hinnat liian kovat tarjouksiin. Puu korjattu, ks. [MUUTOKSET](MUUTOKSET-SIMULAATIOISTA-2026-12-20.md#9-myyntipuu) |
+| 12-21 07-44 | Myyntipuu versio 2: heikkous ennen tinkimistä, tulkitseva ohje, `vastatarjous` | 50 % | 24 % | 111 | Vielä huonompi. Heikkous 14/366 vuorolla. Täysi puuohjaus vie mallilta tilannetajun, ks. [MUUTOKSET](MUUTOKSET-SIMULAATIOISTA-2026-12-20.md#9-myyntipuu) |
+| 12-21 10-00 | Myyntipuu versio 3, hybridi: puu päättää hyväksynnän ja hinnan katon, vapaa myyjä puhuu | 76 % | 44 % | 199 | Samalla tasolla kuin vapaa myyjä (82 % / 209 p). Jarmo 191 p ja Niko 326 p paranivat, Pirkko ja Raimo heikkenivät. [MUUTOKSET](MUUTOKSET-SIMULAATIOISTA-2026-12-20.md#9-myyntipuu) |
 
 Ajon 05-24 opetus: kun jonkin ostajan tulos romahtaa, lue pelit ennen kuin muutat ostajaa. Vika voi olla myyjässä.
 

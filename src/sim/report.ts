@@ -29,6 +29,8 @@ export interface ReportData {
   /** Tuotekierron siemen ja tuotteet järjestyksessä. Puuttuvat raporteista ennen valintaa --siemen. */
   seed?: number;
   products?: string[];
+  /** "myyntipuu", jos myyjä seurasi tuotteiden myyntipuita (--myyntipuu). */
+  sellerMode?: "myyntipuu";
   summary: { perPersona: Summary[]; total: Summary };
   usage: Usage;
   results: GameResult[];
@@ -109,7 +111,8 @@ function stepLines(step: SimStep, n: number, before: Snapshot, buyerName: string
   const out: string[] = [`### Siirto ${n}`, ""];
   const corrected =
     (step.seller.correctedFrom ? ` *(korjattu: myyjä halusi siirron "${step.seller.correctedFrom}")*` : "") +
-    (step.seller.shortenedFrom ? ` *(lyhennetty ${step.seller.shortenedFrom} → ${step.seller.text.length} merkkiin)*` : "");
+    (step.seller.shortenedFrom ? ` *(lyhennetty ${step.seller.shortenedFrom} → ${step.seller.text.length} merkkiin)*` : "") +
+    (step.seller.rule ? ` *(myyntipuu: ${step.seller.rule})*` : "");
   if (step.seller.action === "hyväksy") out.push(`**Myyjä hyväksyy tarjouksen ${before.currentOffer === null ? "" : eur(before.currentOffer)}.**${corrected}`);
   else if (step.seller.action === "hylkää") out.push(`**Myyjä hylkää viimeisen tarjouksen.**${corrected}`);
   else out.push(`**Myyjä:** ${step.seller.text}${corrected}`);
@@ -322,6 +325,7 @@ export function renderIndex(data: ReportData, ids: string[], names: NameLookup):
   const out = [
     summary.trimEnd(),
     "",
+    ...(data.sellerMode === "myyntipuu" ? ["Myyjä käytti tuotteiden myyntipuita (`content/myyntipuut/`): puu päätti hyväksynnän ja hinnan katon ja antoi vinkit, vapaa myyjä puhui. Pelikertomuksissa näkyy kunkin siirron sääntö.", ""] : []),
     ...(data.products ? [`Tuotteet (siemen ${data.seed ?? 1}): ${data.products.map((id) => names.product(id)).join(", ")}`, ""] : []),
     "## Tiedostot",
     "",

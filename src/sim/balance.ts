@@ -35,6 +35,8 @@ export interface SimStep {
     correctedFrom?: "puhu" | "hyväksy" | "hylkää";
     /** Alkuperäisen puheen pituus merkkeinä, jos peli lyhensi sen (SELLER_MAX_CHARS). */
     shortenedFrom?: number;
+    /** Myyntipuun sääntö, joka valitsi siirron (--myyntipuu). */
+    rule?: string;
   };
   /** Ostajan (Clauden) ehdotus sellaisenaan. Puuttuu, kun myyjä hyväksyi tai hylkäsi tarjouksen. */
   buyer?: BuyerDecision;
@@ -95,6 +97,7 @@ export async function simulateGame(persona: Persona, product: Product, buyer: Bu
           text: turn.toiminto === "puhu" ? sanitizeSellerText(turn.puhe) : "",
           ...(proposed.toiminto !== turn.toiminto ? { correctedFrom: proposed.toiminto } : {}),
           ...(turn.toiminto === "puhu" && proposed.puhe.trim().length > turn.puhe.length ? { shortenedFrom: proposed.puhe.trim().length } : {}),
+          ...(proposed.rule ? { rule: proposed.rule } : {}),
         },
         events: [],
         after: start,

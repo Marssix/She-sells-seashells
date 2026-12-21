@@ -5,6 +5,7 @@
  *   npm run balance -- --ostajat pirkko,raimo --myyja-malli claude-haiku-5-5 --rinnakkain 4 --aja
  *   npm run balance -- --pelit 10 --siemen 7 --aja  eri tuotteet (oletussiemen 1 = sama tuotejärjestys joka ajossa)
  *   npm run balance -- --tuotteet kivi,salasana --pelit 4 --aja   vain nämä tuotteet, kierrätettynä
+ *   npm run balance -- --pelit 4 --myyntipuu --aja   myyntipuu päättää hyväksynnän ja hinnan katon, vapaa myyjä puhuu (content/myyntipuut/)
  *   npm run balance -- --raportti reports/balance-2026-12-05-05-39.json   rakentaa tarkastettavan raportin vanhasta ajosta (ei API-kutsuja)
  * Raportti tallennetaan kansioon reports/balance-<aika>/ (ks. src/sim/report.ts ja docs/SIMULATION.md).
  * Ajo maksaa API-krediittejä.
@@ -15,7 +16,9 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { createClaudeBuyerFactory, CLIENT_OPTIONS } from "../ai/buyer.js";
 import { buildSystemPrompt } from "../ai/prompts.js";
-import { ClaudeSeller, SELLER_REQUEST, SELLER_SYSTEM_PROMPT } from "../ai/seller.js";
+import { PlaybookSeller } from "../ai/playbook-seller.js";
+import { ClaudeSeller, SELLER_REQUEST, SELLER_SYSTEM_PROMPT, type Seller } from "../ai/seller.js";
+import { loadBuyerTunings, loadPlaybook, type Playbook } from "../content/playbook.js";
 import { loadAiConfig } from "../config.js";
 import { getPersona, personas } from "../content/personas.js";
 import { getProduct, products } from "../content/products.js";
@@ -66,6 +69,7 @@ const games = Number(option("pelit") ?? 5);
 const concurrency = Number(option("rinnakkain") ?? 3);
 const sellerModel = option("myyja-malli") ?? aiConfig.ANTHROPIC_MODEL;
 const run = process.argv.includes("--aja");
+const usePlaybook = process.argv.includes("--myyntipuu");
 const seed = Number(option("siemen") ?? 1);
 const productIds = option("tuotteet")?.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
 const unknownProducts = productIds?.filter((id) => !getProduct(id)) ?? [];
@@ -97,6 +101,16 @@ console.log(`🧮 Tasapainosimulaatio: ${selected.length} ostajaa × ${games} pe
 console.log(`   Ostajat: ${selected.map((p) => p.id).join(", ")}`);
 console.log(`   Ostajan malli: ${aiConfig.ANTHROPIC_MODEL} (effort ${aiConfig.ANTHROPIC_EFFORT}) · myyjän malli: ${sellerModel}`);
 console.log(`   Tuotteet (siemen ${seed}${productIds ? `, rajattu ${productIds.length} tuotteeseen` : ""}): ${rotation.map((p) => p.id).join(", ")}`);
+// Myyntipuut luetaan ja tarkistetaan ennen API-kutsuja, jotta virheellinen tiedosto ei maksa mitään.
+const playbooks = new Map<string, Playbook>();
+if (usePlaybook) {
+  for (const p of rotation) {
+    const pb = loadPlaybook(p.id);
+    if (pb) playbooks.set(p.id, pb);
+  }
+  const missing = [...new Set(rotation.map((p) => p.id))].filter((id) => !playbooks.has(id));
+  console.log(`   Myyjä: myyntipuu (content/myyntipuut/)${missing.length ? `, ei puuta: ${missing.join(", ")} (vapaa myyjä)` : ""}`);
+}
 console.log(`   API-kutsuja enintään ${maxCalls}, ${concurrency} peliä rinnakkain.`);
 if (!run) {
   console.log("\nTämä oli kuiva ajo: API:a ei kutsuttu. Lisää --aja, niin pelit pelataan (maksaa API-krediittejä).");
@@ -106,7 +120,8 @@ if (!run) {
 const usage: Usage = { calls: 0, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 };
 const client = meteredClient(new Anthropic(CLIENT_OPTIONS), usage);
 const buyerFactory = createClaudeBuyerFactory(aiConfig, client);
-const seller = new ClaudeSeller(client, sellerModel);
+const freeSeller = new ClaudeSeller(client, sellerModel);
+const seller: Seller = usePlaybook ? new PlaybookSeller(client, sellerModel, playbooks, loadBuyerTunings(), freeSeller) : freeSeller;
 
 let done = 0;
 const total = selected.length * games;
@@ -131,6 +146,7 @@ const data: ReportData = {
   gamesPerPersona: games,
   seed,
   products: rotation.map((p) => p.id),
+  ...(usePlaybook ? { sellerMode: "myyntipuu" as const } : {}),
   summary,
   usage,
   results,

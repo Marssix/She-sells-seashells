@@ -1,0 +1,77 @@
+# Myyntipuu: Faksilaite
+# Toimiva faksi. Kukaan ei omista enää toista faksia. Todellinen arvo 5 €, absurdius 2/3.
+#
+# Myyntipuu (hybridi): säännöt käydään ylhäältä alas, ja ensimmäinen, jonka kaikki ehdot täyttyvät,
+# valitaan. Hyväksyntä ja hylkäys tehdään säännön mukaan ilman kielimallia. Muuten vapaa myyjä puhuu,
+# ja säännön taktiikka, kulma ja hinta annetaan sille vinkkeinä. Hinnan yläraja (katto) on pakollinen.
+# Formaatti ja ehtojen selitykset: README.md tässä kansiossa.
+
+tuote: faksi
+
+# Myyntikulmat: mitä tuotteesta kannattaa sanoa. Säännöt viittaavat näihin nimellä (kulma: hyöty).
+# Kulma "vihje" tarkoittaa ostajan heikkousvihjettä, eikä sitä tarvitse kirjoittaa tähän.
+kulmat:
+  hyöty: "Toimiva laite, jota ei voi hakkeroida verkon yli, ja varma tapa erottua."
+  rehellisyys: "Laite toimii, mutta kenelläkään ei ole enää toista faksia."
+  tarina: "Faksilla on lähetetty aikanaan tärkeitä sopimuksia."
+
+# Hinnoittelu. Arvioitu maksukyky = budjettiarvio × kiinnostuskerroin × luottamuskerroin
+# (kiinnostus 20 → 0 %, 100 → 100 %; epäluulo 0 → 100 %, 100 → 50 %).
+hinnoittelu:
+  budjetti: { pieni: 60, keskikokoinen: 200, iso: 400 }  # arvio budjettiluokan mukaan
+  pyyntö: 1.0       # pyyntö = arvioitu maksukyky × tämä (säännön kerroin korvaa)
+  laske: 0.25       # "laske" pudottaa edellistä pyyntöä tämän osuuden
+  alin_eur: 10       # pyyntö ei mene tämän alle
+  katto: 1.5        # yläraja = katto × maksukyky (vähintään puolikas budjetti); kovempi pyyntö korvataan katolla
+
+# Tuotekohtaiset ostajasäädöt. Kaikkia tuotteita koskevat säädöt ovat tiedostossa _ostajat.yaml.
+ostajat: {}
+
+puu:
+  # Kauppa kiinni: myymättä jäänyt peli antaa 0 pistettä, joten tarjous hyväksytään aina lopussa.
+  - nimi: Viimeinen tarjous
+    kun: { tila: viimeinen_tarjous }
+    tee: { toiminto: hyväksy }
+
+  # Ostaja nostaa tarjoustaan hitaasti, joten kohtuullinen tarjous kannattaa ottaa.
+  - nimi: Hyvä tarjous
+    kun: { tarjous: true, tarjous_vähintään_arviosta: 0.6 }
+    tee: { toiminto: hyväksy }
+
+  - nimi: Aika loppuu, tarjous pöydällä
+    kun: { tarjous: true, vuoroja_enintään: 2 }
+    tee: { toiminto: hyväksy }
+
+  # Loput säännöt ovat vinkkejä vapaalle myyjälle.
+  - nimi: Epäluulo korkea
+    kun: { epäluulo_vähintään: 70 }
+    tee:
+      kulma: rehellisyys
+      taktiikka: Epäluulo on lähellä rajaa, jonka yli ostaja ei osta. Myönnä tuotteen puute suoraan ja nauraen, äläkä painosta.
+
+  - nimi: Tingi tarjousta ylöspäin
+    kun: { tarjous: true }
+    tee:
+      kulma: hyöty
+      hinta: vastatarjous
+      kerroin: 0.8
+      taktiikka: Ostaja nostaa tarjoustaan hitaasti. Tee maltillinen vastatarjous ja anna yksi uusi syy.
+
+  - nimi: Aika loppuu, pyydä hinta
+    kun: { vuoroja_enintään: 3, kiinnostus_vähintään: 40 }
+    tee:
+      kulma: hyöty
+      hinta: pyydä
+      kerroin: 0.7
+      taktiikka: Kärsivällisyys on loppumassa. Nimeä reilu hinta nyt, jotta kauppa ehtii syntyä.
+
+  - nimi: Kiinnostus kypsä
+    kun: { kiinnostus_vähintään: 55 }
+    tee:
+      kulma: hyöty
+      hinta: pyydä
+      kerroin: 1.0
+
+  - nimi: Rakenna kiinnostusta
+    tee:
+      kulma: hyöty

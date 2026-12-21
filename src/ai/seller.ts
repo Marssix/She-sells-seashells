@@ -14,6 +14,8 @@ export type SellerAction = (typeof SELLER_ACTIONS)[number];
 export interface SellerTurn {
   toiminto: SellerAction;
   puhe: string;
+  /** Myyntipuun sääntö, joka valitsi siirron (vain PlaybookSeller). */
+  rule?: string;
 }
 
 /** Rajapinta myyjälle. Simulaatiossa Claude, testeissä skriptattu myyjä. */
@@ -95,7 +97,7 @@ export function correctSellerTurn(turn: SellerTurn, state: Pick<GameState, "stat
   if (state.status === "final_offer") return turn.toiminto === "hylkää" ? turn : { toiminto: "hyväksy", puhe: "" };
   if (turn.toiminto === "hylkää") return { toiminto: "puhu", puhe: shortenSpeech(turn.puhe) || "Mietitään vielä." };
   if (turn.toiminto === "hyväksy" && state.currentOffer === null) return { toiminto: "puhu", puhe: shortenSpeech(turn.puhe) || "Mitä tarjoat?" };
-  if (turn.toiminto === "puhu") return { toiminto: "puhu", puhe: shortenSpeech(turn.puhe) || "No mitäs tykkäät?" };
+  if (turn.toiminto === "puhu") return { ...turn, puhe: shortenSpeech(turn.puhe) || "No mitäs tykkäät?" };
   return turn;
 }
 
@@ -113,16 +115,23 @@ export class ClaudeSeller implements Seller {
   ) {}
 
   async nextTurn(state: GameState): Promise<SellerTurn> {
-    const response = await this.client.beta.messages.parse({
-      model: this.model,
-      max_tokens: SELLER_REQUEST.maxTokens,
-      ...(supportsServerFallback(this.model) ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
-      output_config: { effort: SELLER_REQUEST.effort, format: betaZodOutputFormat(SellerTurnSchema) },
-      system: [{ type: "text", text: SELLER_SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
-      messages: [{ role: "user", content: sellerView(state) }],
-    });
-    // Kieltäytyminen tai jäsentymätön vastaus: tyhjä puhe, jonka simulaattori korjaa oletuslauseeksi.
-    if (response.stop_reason === "refusal" || !response.parsed_output) return { toiminto: "puhu", puhe: "" };
-    return response.parsed_output;
+    return requestSellerTurn(this.client, this.model, sellerView(state));
   }
+}
+
+/**
+ * Pyytää mallilta myyjän siirron annetulla vuoroviestillä. Kieltäytyminen tai jäsentymätön vastaus
+ * palauttaa tyhjän puheen, jonka simulaattori korjaa oletuslauseeksi.
+ */
+export async function requestSellerTurn(client: Anthropic, model: string, content: string): Promise<SellerTurn> {
+  const response = await client.beta.messages.parse({
+    model,
+    max_tokens: SELLER_REQUEST.maxTokens,
+    ...(supportsServerFallback(model) ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
+    output_config: { effort: SELLER_REQUEST.effort, format: betaZodOutputFormat(SellerTurnSchema) },
+    system: [{ type: "text", text: SELLER_SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
+    messages: [{ role: "user", content }],
+  });
+  if (response.stop_reason === "refusal" || !response.parsed_output) return { toiminto: "puhu", puhe: "" };
+  return response.parsed_output;
 }
